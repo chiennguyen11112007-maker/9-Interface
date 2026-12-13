@@ -1,0 +1,1468 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>503005 - Bài giảng 9: ADT &amp; Java Interface (The Walls)</title>
+  <style>
+    /* ==========================================================================
+       DESIGN TOKENS & THEME VARIABLES (Dark IDE: Indigo / Cyan / Emerald / Rose)
+       ========================================================================== */
+    :root {
+      --bg-app: #090d16;
+      --bg-sidebar: #0f1624;
+      --bg-card: #151e30;
+      --bg-card-alt: #1c283f;
+      --bg-card-hover: #212f4a;
+      --bg-elevated: #0d1422;
+      --bg-code: #060911;
+      --border: #2a3954;
+      --border-light: rgba(148, 163, 184, 0.14);
+
+      --text-primary: #f8fafc;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+
+      --indigo: #818cf8;
+      --indigo-soft: rgba(129, 140, 248, 0.16);
+      --cyan: #38bdf8;
+      --cyan-soft: rgba(56, 189, 248, 0.16);
+      --emerald: #10b981;
+      --emerald-soft: rgba(16, 185, 129, 0.16);
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.16);
+      --rose: #f43f5e;
+      --rose-soft: rgba(244, 63, 94, 0.16);
+
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.6);
+      --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    [data-theme="light"] {
+      --bg-app: #f1f5f9;
+      --bg-sidebar: #ffffff;
+      --bg-card: #ffffff;
+      --bg-card-alt: #f8fafc;
+      --bg-card-hover: #f1f5f9;
+      --bg-elevated: #f8fafc;
+      --bg-code: #0f172a;
+      --border: #cbd5e1;
+      --border-light: rgba(15, 23, 42, 0.08);
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --shadow: 0 10px 25px -10px rgba(15, 23, 42, 0.12);
+    }
+
+    /* ==========================================================================
+       BASE & LAYOUT
+       ========================================================================== */
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%;
+      font-family: var(--font-sans);
+      background: var(--bg-app);
+      color: var(--text-primary);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    .app-shell { display: flex; min-height: 100vh; }
+
+    /* Desktop Sidebar */
+    .sidebar {
+      width: 280px;
+      background: var(--bg-sidebar);
+      border-right: 1px solid var(--border);
+      display: flex; flex-direction: column;
+      position: fixed; top: 0; bottom: 0; left: 0;
+      z-index: 40; padding: 20px 16px;
+    }
+    .brand {
+      display: flex; align-items: center; gap: 12px;
+      padding-bottom: 18px; border-bottom: 1px solid var(--border-light);
+      margin-bottom: 18px;
+    }
+    .brand-icon {
+      width: 42px; height: 42px; border-radius: 12px;
+      background: linear-gradient(135deg, var(--indigo), var(--cyan), var(--emerald));
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 13px; color: #fff; flex-shrink: 0;
+      box-shadow: 0 4px 16px rgba(56, 189, 248, 0.35);
+      font-family: var(--font-mono);
+    }
+    .brand-text h1 { font-size: 15px; font-weight: 700; line-height: 1.25; }
+    .brand-text span { font-size: 12px; color: var(--text-secondary); }
+
+    .nav-list { display: flex; flex-direction: column; gap: 6px; flex: 1; }
+    .nav-btn {
+      display: flex; align-items: center; gap: 10px;
+      width: 100%; padding: 11px 14px;
+      border: 1px solid transparent; border-radius: var(--radius-md);
+      background: transparent; color: var(--text-secondary);
+      font-size: 13.5px; font-weight: 600; cursor: pointer;
+      text-align: left; transition: all 0.18s ease;
+    }
+    .nav-btn:hover { background: var(--bg-card-alt); color: var(--text-primary); }
+    .nav-btn.active {
+      background: var(--cyan-soft); color: var(--cyan);
+      border-color: rgba(56, 189, 248, 0.4);
+    }
+    .nav-badge {
+      margin-left: auto; font-size: 11px; padding: 2px 7px;
+      border-radius: 999px; background: var(--bg-card-alt);
+      color: var(--text-secondary); font-weight: 700;
+    }
+    .nav-btn.active .nav-badge { background: var(--cyan); color: #090d16; }
+
+    .sidebar-footer {
+      padding-top: 16px; border-top: 1px solid var(--border-light);
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .progress-mini {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: var(--radius-md); padding: 10px 12px;
+    }
+    .progress-mini-header {
+      display: flex; justify-content: space-between;
+      font-size: 12px; font-weight: 600; margin-bottom: 6px;
+      color: var(--text-secondary);
+    }
+    .progress-bar-track {
+      height: 7px; background: var(--bg-app);
+      border-radius: 999px; overflow: hidden;
+    }
+    .progress-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--indigo), var(--cyan), var(--emerald));
+      border-radius: 999px; transition: width 0.35s ease; width: 0%;
+    }
+    .theme-toggle-btn {
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 9px 12px; border-radius: var(--radius-md);
+      border: 1px solid var(--border); background: var(--bg-card);
+      color: var(--text-primary); font-size: 13px; font-weight: 600;
+      cursor: pointer; transition: 0.2s;
+    }
+    .theme-toggle-btn:hover { border-color: var(--cyan); }
+
+    /* Mobile Header & Bottom Nav */
+    .mobile-header {
+      display: none; position: fixed; top: 0; left: 0; right: 0;
+      height: 58px; background: var(--bg-sidebar);
+      border-bottom: 1px solid var(--border); padding: 0 14px;
+      align-items: center; justify-content: space-between; z-index: 50;
+    }
+    .mobile-bottom-nav {
+      display: none; position: fixed; bottom: 0; left: 0; right: 0;
+      background: var(--bg-sidebar); border-top: 1px solid var(--border);
+      z-index: 50; padding: 6px 4px; justify-content: space-around;
+    }
+    .mobile-nav-btn {
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+      background: transparent; border: none; color: var(--text-secondary);
+      font-size: 11px; font-weight: 600; padding: 6px 4px;
+      border-radius: 10px; cursor: pointer; flex: 1;
+    }
+    .mobile-nav-btn.active { color: var(--cyan); background: var(--cyan-soft); }
+
+    /* Main Content & Top Header Bar */
+    .main-content {
+      flex: 1; margin-left: 280px;
+      padding: 24px 32px 60px;
+      max-width: 1240px; width: 100%;
+    }
+    .top-header-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 16px; flex-wrap: wrap;
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: var(--radius-md); padding: 14px 18px;
+      margin-bottom: 22px; box-shadow: var(--shadow);
+    }
+
+    .module-section { display: none; animation: fadeIn 0.25s ease; }
+    .module-section.active { display: block; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .page-header { margin-bottom: 20px; }
+    .page-header h2 { font-size: 24px; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 5px; }
+    .page-header p { color: var(--text-secondary); font-size: 14px; }
+
+    /* ==========================================================================
+       COMMON UI COMPONENTS
+       ========================================================================== */
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: var(--radius-lg); padding: 20px; box-shadow: var(--shadow);
+    }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      padding: 9px 14px; border-radius: var(--radius-sm);
+      border: 1px solid var(--border); background: var(--bg-card-alt);
+      color: var(--text-primary); font-size: 13px; font-weight: 600;
+      cursor: pointer; transition: all 0.16s ease;
+    }
+    .btn:hover { border-color: var(--cyan); transform: translateY(-1px); }
+    .btn-primary { background: var(--cyan); border-color: var(--cyan); color: #090d16; }
+    .btn-primary:hover { background: #0ea5e9; border-color: #0ea5e9; color: #fff; }
+    .btn-indigo { background: var(--indigo-soft); border-color: rgba(129,140,248,0.45); color: var(--indigo); }
+    .btn-emerald { background: var(--emerald-soft); border-color: rgba(16,185,129,0.45); color: var(--emerald); }
+    .btn-amber { background: var(--amber-soft); border-color: rgba(245,158,11,0.45); color: var(--amber); }
+    .btn-rose { background: var(--rose-soft); border-color: rgba(244,63,94,0.45); color: var(--rose); }
+    .btn-sm { padding: 6px 11px; font-size: 12.5px; }
+
+    .tag {
+      display: inline-flex; align-items: center; padding: 3px 9px;
+      border-radius: 999px; font-size: 11.5px; font-weight: 700;
+    }
+    .tag-indigo { background: var(--indigo-soft); color: var(--indigo); }
+    .tag-cyan { background: var(--cyan-soft); color: var(--cyan); }
+    .tag-emerald { background: var(--emerald-soft); color: var(--emerald); }
+    .tag-amber { background: var(--amber-soft); color: var(--amber); }
+    .tag-rose { background: var(--rose-soft); color: var(--rose); }
+
+    code, pre { font-family: var(--font-mono); }
+    .inline-code {
+      background: rgba(56, 189, 248, 0.14); color: var(--cyan);
+      padding: 2px 6px; border-radius: 5px; font-size: 0.9em;
+    }
+    [data-theme="light"] .inline-code { background: rgba(14, 116, 144, 0.1); color: #0369a1; }
+    .code-block {
+      background: var(--bg-code); color: #e2e8f0;
+      padding: 14px 16px; border-radius: var(--radius-md);
+      border: 1px solid #1e293b; overflow-x: auto;
+      font-size: 13px; line-height: 1.55; white-space: pre;
+    }
+    .kw { color: #c084fc; font-weight: 600; }
+    .tp { color: #38bdf8; }
+    .st { color: #34d399; }
+    .cm { color: #64748b; font-style: italic; }
+
+    .input-box {
+      padding: 8px 12px; border-radius: var(--radius-sm);
+      border: 1.5px solid var(--border); background: var(--bg-elevated);
+      color: var(--text-primary); font-family: var(--font-mono); font-size: 13px;
+      outline: none;
+    }
+    .input-box:focus { border-color: var(--cyan); }
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .mini-table { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 13px; }
+    .mini-table th, .mini-table td { border: 1px solid var(--border); padding: 8px 10px; text-align: left; }
+    .mini-table th { background: var(--bg-elevated); color: var(--cyan); }
+
+    /* ==========================================================================
+       TAB 1: OVERVIEW (8 CARDS)
+       ========================================================================== */
+    .roadmap-grid { display: flex; flex-direction: column; gap: 12px; }
+    .topic-card {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: var(--radius-md); overflow: hidden; transition: border-color 0.2s;
+    }
+    .topic-card.completed { border-color: rgba(16, 185, 129, 0.55); }
+    .topic-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 15px 18px; cursor: pointer; gap: 12px;
+    }
+    .topic-header:hover { background: var(--bg-card-hover); }
+    .topic-title-wrap { display: flex; align-items: center; gap: 12px; }
+    .topic-num {
+      width: 34px; height: 34px; border-radius: 10px;
+      background: var(--indigo-soft); color: var(--indigo);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 13px; flex-shrink: 0;
+    }
+    .topic-card.completed .topic-num { background: var(--emerald-soft); color: var(--emerald); }
+    .topic-title { font-weight: 700; font-size: 15px; }
+    .topic-sub { font-size: 12.5px; color: var(--text-secondary); }
+    .topic-body { display: none; padding: 0 18px 18px; border-top: 1px solid var(--border-light); }
+    .topic-card.open .topic-body { display: block; }
+    .topic-body ul { padding-left: 20px; margin: 12px 0; color: var(--text-secondary); font-size: 14px; }
+    .topic-body li { margin-bottom: 6px; }
+    .topic-body strong { color: var(--text-primary); }
+
+    /* ==========================================================================
+       TAB 2: 6 INTERACTIVE LABS
+       ========================================================================== */
+    .lab-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+    .lab-tab-btn {
+      padding: 9px 13px; border-radius: var(--radius-sm);
+      border: 1px solid var(--border); background: var(--bg-card);
+      color: var(--text-secondary); font-size: 12.5px; font-weight: 600;
+      cursor: pointer; transition: 0.2s;
+    }
+    .lab-tab-btn:hover { color: var(--text-primary); border-color: var(--cyan); }
+    .lab-tab-btn.active { background: var(--cyan-soft); color: var(--cyan); border-color: var(--cyan); }
+    .lab-panel { display: none; }
+    .lab-panel.active { display: block; animation: fadeIn 0.2s ease; }
+
+    .svg-stage {
+      background: var(--bg-elevated); border: 1px solid var(--border);
+      border-radius: var(--radius-md); padding: 14px;
+      display: flex; align-items: center; justify-content: center;
+      overflow-x: auto;
+    }
+
+    /* ==========================================================================
+       TAB 3: 3D FLASHCARDS (24)
+       ========================================================================== */
+    .fc-controls {
+      display: flex; flex-wrap: wrap; gap: 10px;
+      align-items: center; justify-content: space-between; margin-bottom: 18px;
+    }
+    .fc-stage {
+      perspective: 1200px; max-width: 680px; margin: 0 auto 20px;
+      height: 315px; cursor: pointer;
+    }
+    .fc-inner {
+      position: relative; width: 100%; height: 100%;
+      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+      transform-style: preserve-3d;
+    }
+    .fc-stage.flipped .fc-inner { transform: rotateY(180deg); }
+    .fc-face {
+      position: absolute; inset: 0;
+      backface-visibility: hidden; -webkit-backface-visibility: hidden;
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: var(--radius-lg); padding: 26px;
+      display: flex; flex-direction: column; justify-content: space-between;
+      box-shadow: var(--shadow);
+    }
+    .fc-back {
+      transform: rotateY(180deg); border-color: var(--cyan);
+      background: linear-gradient(145deg, var(--bg-card), var(--bg-elevated));
+    }
+    .fc-question { font-size: 18.5px; font-weight: 700; text-align: center; margin: auto 0; line-height: 1.45; }
+    .fc-answer { font-size: 15px; text-align: center; margin: auto 0; line-height: 1.6; }
+    .fc-hint { font-size: 12px; color: var(--text-muted); text-align: center; }
+    .fc-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; max-width: 680px; margin: 0 auto; }
+
+    /* ==========================================================================
+       TAB 4: 30-QUESTION QUIZ
+       ========================================================================== */
+    .quiz-layout { display: grid; grid-template-columns: 1fr 280px; gap: 20px; align-items: start; }
+    .quiz-options { display: flex; flex-direction: column; gap: 10px; margin: 16px 0; }
+    .quiz-opt {
+      display: flex; align-items: flex-start; gap: 12px;
+      padding: 12px 15px; border-radius: var(--radius-md);
+      border: 1.5px solid var(--border); background: var(--bg-elevated);
+      color: var(--text-primary); text-align: left; font-size: 14px;
+      cursor: pointer; transition: all 0.15s ease;
+    }
+    .quiz-opt:hover:not(:disabled) { border-color: var(--cyan); background: var(--bg-card-hover); }
+    .quiz-opt.correct { border-color: var(--emerald); background: var(--emerald-soft); }
+    .quiz-opt.wrong { border-color: var(--rose); background: var(--rose-soft); }
+    .opt-letter {
+      width: 26px; height: 26px; border-radius: 7px;
+      background: var(--bg-card); border: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 12.5px; flex-shrink: 0;
+    }
+    .quiz-opt.correct .opt-letter { background: var(--emerald); color: #fff; border-color: var(--emerald); }
+    .quiz-opt.wrong .opt-letter { background: var(--rose); color: #fff; border-color: var(--rose); }
+
+    .quiz-explain {
+      padding: 13px 15px; border-radius: var(--radius-md);
+      background: var(--cyan-soft); border-left: 4px solid var(--cyan);
+      font-size: 13.5px; margin-top: 12px; display: none;
+    }
+    .quiz-explain.show { display: block; }
+
+    .q-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 12px; }
+    .q-dot {
+      height: 34px; border-radius: 7px; border: 1px solid var(--border);
+      background: var(--bg-elevated); color: var(--text-secondary);
+      font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .q-dot.current { border-color: var(--cyan); color: var(--cyan); box-shadow: 0 0 0 2px var(--cyan-soft); }
+    .q-dot.is-correct { background: var(--emerald-soft); border-color: var(--emerald); color: var(--emerald); }
+    .q-dot.is-wrong { background: var(--rose-soft); border-color: var(--rose); color: var(--rose); }
+
+    /* ==========================================================================
+       TAB 5: 10 TRAPS & Q&A
+       ========================================================================== */
+    .trap-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; margin-bottom: 24px; }
+    .trap-card {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-top: 3px solid var(--rose); border-radius: var(--radius-md); padding: 16px;
+    }
+    .trap-card h4 { font-size: 14.5px; margin-bottom: 8px; display: flex; justify-content: space-between; gap: 8px; }
+    .trap-card p { font-size: 13px; color: var(--text-secondary); margin-bottom: 10px; }
+    .vs-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .vs-col {
+      font-family: var(--font-mono); font-size: 11.5px; padding: 8px 10px;
+      border-radius: 8px; background: var(--bg-code); line-height: 1.5; word-break: break-word;
+    }
+    .vs-bad { border-left: 3px solid var(--rose); color: #fb7185; }
+    .vs-good { border-left: 3px solid var(--emerald); color: #34d399; }
+
+    .qa-card {
+      background: var(--bg-card); border: 1px solid var(--indigo);
+      border-radius: var(--radius-lg); padding: 18px; margin-bottom: 14px;
+    }
+    .qa-answer {
+      display: none; margin-top: 12px; padding-top: 12px;
+      border-top: 1px solid var(--border-light); font-size: 14px; color: var(--text-secondary);
+    }
+    .qa-answer.show { display: block; }
+
+    @media (max-width: 960px) {
+      .sidebar { display: none; }
+      .mobile-header, .mobile-bottom-nav { display: flex; }
+      .main-content { margin-left: 0; padding: 74px 16px 86px; }
+      .two-col, .quiz-layout, .vs-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Mobile Top Header -->
+  <header class="mobile-header">
+    <div style="display:flex; align-items:center; gap:10px;">
+      <div class="brand-icon" style="width:32px; height:32px; font-size:10px;">ADT</div>
+      <div>
+        <div style="font-weight:700; font-size:13.5px;">503005 - Bài 9: ADT &amp; Interface</div>
+        <div style="font-size:11px; color:var(--text-secondary);">The Walls • TDTU Offline</div>
+      </div>
+    </div>
+    <button class="btn btn-sm" id="mobileThemeBtn" onclick="toggleTheme()">☀️ Light</button>
+  </header>
+
+  <div class="app-shell">
+    <!-- Desktop Sidebar -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-icon">ADT</div>
+        <div class="brand-text">
+          <h1>ADT &amp; Interface</h1>
+          <span>503005 • Bài giảng 9 (TDTU)</span>
+        </div>
+      </div>
+
+      <nav class="nav-list">
+        <button class="nav-btn active" data-tab="overview" onclick="switchTab('overview')">
+          <span>🗺️</span> Tổng quan &amp; Lộ trình
+          <span class="nav-badge" id="navOverviewBadge">0/8</span>
+        </button>
+        <button class="nav-btn" data-tab="labs" onclick="switchTab('labs')">
+          <span>🧪</span> Phòng Lab Trực Quan
+          <span class="nav-badge">6</span>
+        </button>
+        <button class="nav-btn" data-tab="flashcards" onclick="switchTab('flashcards')">
+          <span>🗂️</span> Flashcards 3D
+          <span class="nav-badge" id="navFcBadge">0/24</span>
+        </button>
+        <button class="nav-btn" data-tab="quiz" onclick="switchTab('quiz')">
+          <span>📝</span> Trắc nghiệm 30 câu
+          <span class="nav-badge" id="navQuizBadge">0/30</span>
+        </button>
+        <button class="nav-btn" data-tab="traps" onclick="switchTab('traps')">
+          <span>⚠️</span> 10 Bẫy thi &amp; Vấn đáp
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="progress-mini">
+          <div class="progress-mini-header">
+            <span>Tiến độ Bài 9</span>
+            <span id="sidebarProgressPct">0%</span>
+          </div>
+          <div class="progress-bar-track">
+            <div class="progress-bar-fill" id="sidebarProgressFill"></div>
+          </div>
+        </div>
+        <button class="theme-toggle-btn" id="desktopThemeBtn" onclick="toggleTheme()">
+          ☀️ Chuyển sang Light Mode
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+
+      <!-- Global Header + Progress + Reset -->
+      <div class="top-header-bar">
+        <div>
+          <div style="font-size:15px; font-weight:800;">503005 - Bài giảng 9: ADT &amp; Java Interface (The Walls)</div>
+          <div style="font-size:12px; color:var(--text-secondary);" id="headerStatsText">Bài học: 0/8 • Flashcards: 0/24 • Trắc nghiệm: 0/30 (0.0/10đ)</div>
+        </div>
+        <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+          <div style="display:flex; align-items:center; gap:10px; min-width:170px;">
+            <div class="progress-bar-track" style="flex:1; height:9px;">
+              <div class="progress-bar-fill" id="headerProgressFill"></div>
+            </div>
+            <strong style="font-size:14px; color:var(--emerald);" id="headerProgressPct">0%</strong>
+          </div>
+          <button class="btn btn-sm btn-rose" id="resetAllBtn" onclick="handleResetAll()">↺ Reset tiến độ</button>
+        </div>
+      </div>
+
+      <!-- ====================================================================
+           TAB 1: TỔNG QUAN & LỘ TRÌNH (8 THẺ)
+           ==================================================================== -->
+      <section id="tab-overview" class="module-section active">
+        <div class="page-header">
+          <h2>🗺️ Tổng quan &amp; Lộ trình Bài 9: ADT &amp; Java Interface</h2>
+          <p>Nắm vững 4 nguyên lý thiết kế phần mềm, Bức tường ADT, Complex/Fraction ADT, các quy tắc trình biên dịch Interface và so sánh với Abstract Class.</p>
+        </div>
+        <div class="roadmap-grid" id="roadmapContainer"></div>
+      </section>
+
+      <!-- ====================================================================
+           TAB 2: PHÒNG LAB TRỰC QUAN (6 LAB)
+           ==================================================================== -->
+      <section id="tab-labs" class="module-section">
+        <div class="page-header">
+          <h2>🧪 Phòng Lab Trực Quan (6 Lab Tương Tác Sâu)</h2>
+          <p>Thực hành trực tiếp Bức tường ADT, mặt phẳng phức Cartesian/Polar, Compiler Checker, FractionI, So sánh Abstract Class vs Interface và Pre/Post-conditions.</p>
+        </div>
+
+        <div class="lab-tabs">
+          <button class="lab-tab-btn active" onclick="switchLab(1)">Lab 1: Bức tường ADT</button>
+          <button class="lab-tab-btn" onclick="switchLab(2)">Lab 2: Complex ADT &amp; EPSILON</button>
+          <button class="lab-tab-btn" onclick="switchLab(3)">Lab 3: Interface Compiler</button>
+          <button class="lab-tab-btn" onclick="switchLab(4)">Lab 4: FractionI &amp; Loose Coupling</button>
+          <button class="lab-tab-btn" onclick="switchLab(5)">Lab 5: Abstract vs Interface</button>
+          <button class="lab-tab-btn" onclick="switchLab(6)">Lab 6: Pre/Post &amp; toString()</button>
+        </div>
+
+        <!-- LAB 1: WALL OF ADT OPERATIONS -->
+        <div id="lab-1" class="lab-panel active card">
+          <h3 style="font-size:18px; margin-bottom:6px;">Lab 1: Bức tường ADT &amp; Information Hiding (<code class="inline-code">The Walls</code>)</h3>
+          <p style="font-size:13px; color:var(--text-secondary); margin-bottom:12px;">
+            Class Q chỉ giao tiếp qua Interface (<code class="inline-code">add, remove, find, display</code>). Đổi cấu trúc dữ liệu bên trong T không ảnh hưởng bất kỳ dòng code nào ở Q!
+          </p>
+          <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:14px;">
+            <button class="btn btn-sm btn-primary" onclick="toggleWallImpl()">🔄 Chuyển cài đặt bên trong T (Impl 1 ↔ Impl 2)</button>
+            <button class="btn btn-sm btn-rose" onclick="toggleWallViolation()">⚡ Mô phỏng Vi phạm Bức tường ADT</button>
+          </div>
+          <div class="svg-stage" id="wallSvgStage"></div>
+          <div class="code-block" id="wallStatusBox" style="margin-top:12px; font-size:12.5px;"></div>
+        </div>
+
+        <!-- LAB 2: COMPLEX ADT PLAYGROUND -->
+        <div id="lab-2" class="lab-panel card">
+          <h3 style="font-size:18px; margin-bottom:6px;">Lab 2: Complex ADT Playground (<code class="inline-code">ComplexCart</code> vs <code class="inline-code">ComplexPolar</code> &amp; <code class="inline-code">EPSILON</code>)</h3>
+          <div class="two-col" style="margin-top:12px;">
+            <div>
+              <div style="background:var(--bg-elevated); padding:12px; border-radius:10px; border:1px solid var(--border); margin-bottom:10px;">
+                <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:8px;">
+                  <strong style="color:var(--cyan);">a:</strong>
+                  <select id="cTypeA" class="input-box" onchange="updateComplexLab()">
+                    <option value="cart">ComplexCart (real, imag)</option>
+                    <option value="polar">ComplexPolar (mag, ang°)</option>
+                  </select>
+                  <input type="number" id="cA1" class="input-box" value="3" step="0.5" style="width:68px;" oninput="updateComplexLab()">
+                  <input type="number" id="cA2" class="input-box" value="4" step="0.5" style="width:68px;" oninput="updateComplexLab()">
+                </div>
+                <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                  <strong style="color:var(--emerald);">b:</strong>
+                  <select id="cTypeB" class="input-box" onchange="updateComplexLab()">
+                    <option value="cart">ComplexCart (real, imag)</option>
+                    <option value="polar" selected>ComplexPolar (mag, ang°)</option>
+                  </select>
+                  <input type="number" id="cB1" class="input-box" value="5" step="0.5" style="width:68px;" oninput="updateComplexLab()">
+                  <input type="number" id="cB2" class="input-box" value="53.13" step="0.5" style="width:76px;" oninput="updateComplexLab()">
+                </div>
+              </div>
+              <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px;">
+                <button class="btn btn-sm btn-primary" onclick="runComplexOp('add')">a.add(b)</button>
+                <button class="btn btn-sm btn-indigo" onclick="runComplexOp('minus')">a.minus(b)</button>
+                <button class="btn btn-sm btn-emerald" onclick="runComplexOp('times')">a.times(b)</button>
+                <button class="btn btn-sm btn-rose" onclick="runComplexOp('timesBug')">❌ times() quên tempReal</button>
+                <button class="btn btn-sm btn-amber" onclick="runComplexOp('equals')">a.equals(b) [EPSILON]</button>
+              </div>
+              <div class="code-block" id="complexConsole" style="font-size:12px;"></div>
+            </div>
+            <div class="svg-stage" id="complexPlaneSvg"></div>
+          </div>
+        </div>
+
+        <!-- LAB 3: INTERFACE COMPILER CHECKER -->
+        <div id="lab-3" class="lab-panel card">
+          <h3 style="font-size:18px; margin-bottom:6px;">Lab 3: Interface Compiler Checker (6 Bẫy Trình biên dịch)</h3>
+          <p style="font-size:13px; color:var(--text-secondary); margin-bottom:12px;">Bấm chọn từng đoạn mã để chạy trình biên dịch giả lập:</p>
+          <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px;" id="lab3Btns"></div>
+          <div class="two-col">
+            <div class="code-block" id="lab3Code" style="font-size:12.5px;"></div>
+            <div class="code-block" id="lab3Out" style="font-size:12.5px;"></div>
+          </div>
+        </div>
+
+        <!-- LAB 4: FRACTION ADT & LOOSE COUPLING -->
+        <div id="lab-4" class="lab-panel card">
+          <h3 style="font-size:18px; margin-bottom:6px;">Lab 4: Fraction ADT &amp; Loose Coupling (<code class="inline-code">FractionI</code>)</h3>
+          <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin:12px 0;">
+            <span>f1:</span>
+            <input type="number" id="f1n" class="input-box" value="2" style="width:65px;" oninput="updateFractionLab()"> /
+            <input type="number" id="f1d" class="input-box" value="4" style="width:65px;" oninput="updateFractionLab()">
+            <span style="margin-left:8px;">f2:</span>
+            <input type="number" id="f2n" class="input-box" value="2" style="width:65px;" oninput="updateFractionLab()"> /
+            <input type="number" id="f2d" class="input-box" value="3" style="width:65px;" oninput="updateFractionLab()">
+            <button class="btn btn-sm btn-primary" id="fracToggleBtn" onclick="toggleFractionImpl()">🔄 Đổi sang new FractionArr(a, b)</button>
+          </div>
+          <div class="two-col">
+            <div class="code-block" id="fracCodeView" style="font-size:12px;"></div>
+            <div class="code-block" id="fracOutView" style="font-size:12.5px;"></div>
+          </div>
+        </div>
+
+        <!-- LAB 5: ABSTRACT CLASS VS INTERFACE -->
+        <div id="lab-5" class="lab-panel card">
+          <h3 style="font-size:18px; margin-bottom:6px;">Lab 5: So sánh Tương tác Abstract Class vs Interface</h3>
+          <p style="font-size:13px; color:var(--text-secondary); margin-bottom:10px;">Chọn tình huống thiết kế thực tế để xem gợi ý chuẩn OOP:</p>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;" id="scenBtns"></div>
+          <div id="scenResult" style="padding:14px; border-radius:var(--radius-md); background:var(--bg-elevated); border:1.5px solid var(--cyan); margin-bottom:16px; font-size:13.5px;"></div>
+          <div style="overflow-x:auto;">
+            <table class="mini-table">
+              <thead><tr><th>Tiêu chí</th><th>Abstract Class</th><th>Interface</th></tr></thead>
+              <tbody>
+                <tr><td>Từ khóa</td><td><code>extends</code> (chỉ 1 lớp cha)</td><td><code>implements</code> (nhiều interface)</td></tr>
+                <tr><td>Mức trừu tượng</td><td>0% – 100% (hàm thường + abstract)</td><td>100% (<code>public abstract</code>, Java 8 có <code>default</code>)</td></tr>
+                <tr><td>Thuộc tính (Fields)</td><td>Mọi loại (<code>private, protected, static...</code>)</td><td>Mặc định <code>public static final</code> (hằng số)</td></tr>
+                <tr><td>Constructor</td><td>Có (để lớp con gọi qua <code>super()</code>)</td><td>Không có</td></tr>
+                <tr><td>Khởi tạo <code>new</code></td><td>Không thể <code>new</code> trực tiếp</td><td>Không thể <code>new</code> trực tiếp</td></tr>
+                <tr><td>Khi nào dùng?</td><td>Quan hệ <code>is-a</code> (chia sẻ code/thuộc tính chung)</td><td>Quy định hành vi/khả năng chung (<code>Comparable</code>...)</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- LAB 6: PRE/POST-CONDITIONS & TOSTRING() -->
+        <div id="lab-6" class="lab-panel card">
+          <div class="two-col">
+            <div style="background:var(--bg-elevated); padding:16px; border-radius:var(--radius-md); border:1px solid var(--border);">
+              <h4 style="margin-bottom:6px;">1. Pre-conditions &amp; Post-conditions (<code class="inline-code">squareRoot(x)</code>)</h4>
+              <p style="font-size:12.5px; color:var(--text-secondary); margin-bottom:10px;">Nhập giá trị <code class="inline-code">x</code> (thử số âm để xem vi phạm Pre-condition):</p>
+              <div style="display:flex; gap:8px; align-items:center; margin-bottom:10px;">
+                <input type="number" id="sqrtX" class="input-box" value="16" style="width:110px;" oninput="updatePrePostLab()">
+                <button class="btn btn-sm btn-rose" onclick="document.getElementById('sqrtX').value=-9; updatePrePostLab();">Thử x = -9</button>
+                <button class="btn btn-sm btn-emerald" onclick="document.getElementById('sqrtX').value=25; updatePrePostLab();">Thử x = 25</button>
+              </div>
+              <div class="code-block" id="prePostOut" style="font-size:12.5px;"></div>
+            </div>
+
+            <div style="background:var(--bg-elevated); padding:16px; border-radius:var(--radius-md); border:1px solid var(--border);">
+              <h4 style="margin-bottom:6px;">2. Kiểm tra kiểu trả về <code class="inline-code">toString()</code> (Slide 32)</h4>
+              <div style="display:flex; gap:8px; flex-wrap:wrap; margin:10px 0;">
+                <button class="btn btn-sm btn-rose" onclick="runToStrCheck(false)">❌ return (real);</button>
+                <button class="btn btn-sm btn-emerald" onclick="runToStrCheck(true)">✅ return (real + "");</button>
+              </div>
+              <div class="code-block" id="toStrOut" style="font-size:12.5px;"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ====================================================================
+           TAB 3: FLASHCARDS 3D (24 THẺ)
+           ==================================================================== -->
+      <section id="tab-flashcards" class="module-section">
+        <div class="page-header">
+          <h2>🗂️ Flashcards 3D Ôn Thi (24 Thẻ cốt lõi)</h2>
+          <p>Bấm vào thẻ hoặc nhấn <code class="inline-code">Space</code> để lật. Dùng <code class="inline-code">←</code> / <code class="inline-code">→</code> để chuyển thẻ.</p>
+        </div>
+
+        <div class="fc-controls">
+          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            <select id="fcFilter" class="input-box" onchange="filterFlashcards()">
+              <option value="all">Tất cả chủ đề (24)</option>
+              <option value="Nguyên lý SE &amp; ADT">Nguyên lý SE &amp; ADT</option>
+              <option value="Complex &amp; Fraction">Complex &amp; Fraction</option>
+              <option value="Quy tắc Interface">Quy tắc Interface</option>
+              <option value="Bẫy &amp; So sánh">Bẫy &amp; So sánh</option>
+              <option value="review">Chỉ thẻ chưa thuộc</option>
+            </select>
+            <button class="btn btn-sm" onclick="shuffleFlashcards()">🔀 Xáo trộn</button>
+          </div>
+          <div style="font-size:13.5px; font-weight:700; color:var(--text-secondary);" id="fcCounter">Thẻ 1 / 24</div>
+        </div>
+
+        <div class="fc-stage" id="fcStage" onclick="flipCard()">
+          <div class="fc-inner">
+            <div class="fc-face fc-front">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span class="tag tag-cyan" id="fcCategory">Chủ đề</span>
+                <span class="tag" id="fcStatusTag">Chưa thuộc</span>
+              </div>
+              <div class="fc-question" id="fcQuestion"></div>
+              <div class="fc-hint">Bấm vào thẻ hoặc nhấn Space để xem đáp án</div>
+            </div>
+            <div class="fc-face fc-back">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span class="tag tag-indigo">Đáp án &amp; Bản chất</span>
+                <span style="font-size:12px; color:var(--text-muted);">503005 • Lec 9</span>
+              </div>
+              <div class="fc-answer" id="fcAnswer"></div>
+              <div class="fc-hint">Đánh dấu "Đã thuộc" hoặc "Ôn lại" bên dưới</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="fc-actions">
+          <button class="btn" onclick="prevCard()">← Thẻ trước</button>
+          <button class="btn btn-emerald" onclick="markCard(true)">✓ Đã thuộc</button>
+          <button class="btn btn-indigo" onclick="markCard(false)">↻ Ôn lại</button>
+          <button class="btn" onclick="nextCard()">Thẻ tiếp →</button>
+        </div>
+      </section>
+
+      <!-- ====================================================================
+           TAB 4: TRẮC NGHIỆM 30 CÂU
+           ==================================================================== -->
+      <section id="tab-quiz" class="module-section">
+        <div class="page-header">
+          <h2>📝 Trắc nghiệm 30 câu chuẩn đề thi (Bài giảng 9)</h2>
+          <p>Phím tắt: <code class="inline-code">1</code> (A), <code class="inline-code">2</code> (B), <code class="inline-code">3</code> (C), <code class="inline-code">4</code> (D), <code class="inline-code">Enter</code> (Câu tiếp theo).</p>
+        </div>
+
+        <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:16px;">
+          <button class="btn btn-sm" onclick="shuffleQuizQuestions()">🔀 Đảo câu hỏi</button>
+          <button class="btn btn-sm btn-indigo" onclick="retryWrongQuestions()">🎯 Làm lại câu sai</button>
+          <button class="btn btn-sm" onclick="resetQuiz()">↺ Làm lại từ đầu</button>
+        </div>
+
+        <div class="quiz-layout">
+          <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+              <span class="tag tag-cyan" id="quizNumBadge">Câu 1 / 30</span>
+              <span style="font-size:13px; font-weight:700; color:var(--emerald);" id="quizScoreLive">Đúng: 0 / 0</span>
+            </div>
+            <div style="font-size:15.5px; font-weight:700; line-height:1.55; white-space:pre-line;" id="quizQuestionText"></div>
+            <div class="quiz-options" id="quizOptions"></div>
+            <div class="quiz-explain" id="quizExplain"></div>
+            <div style="display:flex; justify-content:space-between; margin-top:16px;">
+              <button class="btn btn-sm" onclick="prevQuiz()">← Câu trước</button>
+              <button class="btn btn-primary btn-sm" onclick="nextQuiz()">Câu tiếp theo →</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div style="font-weight:700; font-size:14px; margin-bottom:4px;">Bảng chọn nhanh (1–30)</div>
+            <div style="font-size:12px; color:var(--text-secondary);">Xanh: Đúng • Đỏ: Sai</div>
+            <div class="q-grid" id="quizGrid"></div>
+            <div id="quizSummaryBox" style="margin-top:14px; padding-top:12px; border-top:1px solid var(--border-light); font-size:13px;"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ====================================================================
+           TAB 5: 10 BẪY ĐỀ THI & VẤN ĐÁP NHANH
+           ==================================================================== -->
+      <section id="tab-traps" class="module-section">
+        <div class="page-header">
+          <h2>⚠️ 10 Bẫy đề thi kinh điển &amp; Vấn đáp nhanh</h2>
+          <p>Đối chiếu 2 cột CODE SAI (Đỏ) vs CODE ĐÚNG (Xanh) và 2 câu hỏi vấn đáp cuối bài.</p>
+        </div>
+
+        <h3 style="margin-bottom:12px; font-size:17px;">🔥 10 Bẫy kinh điển Bài 9</h3>
+        <div class="trap-grid" id="trapsContainer"></div>
+
+        <h3 style="margin-bottom:12px; font-size:17px;">🎤 Vấn đáp nhanh cuối bài (Bấm để Ẩn / Hiện đáp án chi tiết)</h3>
+        <div class="qa-card">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+            <strong>Câu 1 (Mô phỏng Câu 12 đề cương): Chỉ ra chính xác 2 lỗi biên dịch cùng lúc trong đoạn code <code class="inline-code">Warrior implements Character</code>?</strong>
+            <button class="btn btn-sm btn-indigo" onclick="toggleQA('qa1')">Ẩn / Hiện đáp án chi tiết</button>
+          </div>
+          <pre class="code-block" style="margin-top:10px;">interface Character {
+    void attack();
+    void defend();
+}
+class Warrior implements Character {
+    void attack() {
+        System.out.println("Attack");
+    }
+}</pre>
+          <div class="qa-answer" id="qa1">
+            <p><strong>• Lỗi 1 (Thiếu phương thức):</strong> <code class="inline-code">Warrior</code> là lớp cụ thể nhưng chưa cài đặt phương thức <code class="inline-code">defend()</code> của interface <code class="inline-code">Character</code>.</p>
+            <p><strong>• Lỗi 2 (Giảm phạm vi truy cập):</strong> Phương thức <code class="inline-code">attack()</code> trong interface mặc định là <code class="inline-code">public abstract</code>. Ở <code class="inline-code">Warrior</code> ta viết <code class="inline-code">void attack()</code> (thiếu <code class="inline-code">public</code>) nên nó thành <em>package-private</em> (hẹp hơn <code class="inline-code">public</code>) → Compilation Error! Phải viết <code class="inline-code">public void attack()</code> và <code class="inline-code">public void defend()</code>.</p>
+          </div>
+        </div>
+
+        <div class="qa-card">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+            <strong>Câu 2 (Slide 32): Tại sao trong <code class="inline-code">public String toString()</code> của <code class="inline-code">ComplexCart</code> phải viết <code class="inline-code">return (real + "");</code> mà không thể viết <code class="inline-code">return (real);</code>?</strong>
+            <button class="btn btn-sm btn-indigo" onclick="toggleQA('qa2')">Ẩn / Hiện đáp án chi tiết</button>
+          </div>
+          <div class="qa-answer" id="qa2">
+            <p><strong>• Giải thích:</strong> Phương thức <code class="inline-code">toString()</code> có kiểu trả về là <code class="inline-code">String</code>, trong khi thuộc tính <code class="inline-code">real</code> có kiểu nguyên thủy <code class="inline-code">double</code>. Nếu viết <code class="inline-code">return (real);</code>, trình biên dịch sẽ báo lỗi ngay (<code class="inline-code">incompatible types: double cannot be converted to String</code>). Phép nối chuỗi <code class="inline-code">real + ""</code> giúp tự động chuyển đổi giá trị <code class="inline-code">double</code> sang đối tượng <code class="inline-code">String</code> hợp lệ.</p>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="mobile-bottom-nav">
+    <button class="mobile-nav-btn active" data-tab="overview" onclick="switchTab('overview')"><span>🗺️</span><span>Tổng quan</span></button>
+    <button class="mobile-nav-btn" data-tab="labs" onclick="switchTab('labs')"><span>🧪</span><span>Lab (6)</span></button>
+    <button class="mobile-nav-btn" data-tab="flashcards" onclick="switchTab('flashcards')"><span>🗂️</span><span>Thẻ 24</span></button>
+    <button class="mobile-nav-btn" data-tab="quiz" onclick="switchTab('quiz')"><span>📝</span><span>Quiz 30</span></button>
+    <button class="mobile-nav-btn" data-tab="traps" onclick="switchTab('traps')"><span>⚠️</span><span>Bẫy thi</span></button>
+  </nav>
+
+  <script>
+    /* ==========================================================================
+       1. DATA: 8 OVERVIEW, 24 FLASHCARDS, 30 QUIZ QUESTIONS, 10 TRAPS
+       ========================================================================== */
+    const OVERVIEW_TOPICS = [
+      {
+        id: 't1', num: '1', title: '4 Nguyên lý Thiết kế Phần mềm (Software Engineering Issues)',
+        sub: 'Abstraction • Loose Coupling • Cohesion • Information Hiding ("The Walls")',
+        points: [
+          '<strong>Abstraction:</strong> Tập trung vào việc đối tượng làm được gì (<em>what</em>) thay vì làm như thế nào (<em>how</em>).',
+          '<strong>Coupling (Loose coupling):</strong> Giảm thiểu tối đa sự phụ thuộc chéo giữa các lớp để sửa lớp này không làm hỏng lớp khác.',
+          '<strong>Cohesion:</strong> Mỗi lớp chỉ nên đại diện cho một thực thể duy nhất với các chức năng liên kết logic chặt chẽ.',
+          '<strong>Information Hiding ("The Walls"):</strong> Xây bức tường bao quanh lớp T để lớp Q không thấy bên trong T → dễ dàng thay thế cài đặt bên trong T mà không cần sửa dòng nào ở Q.'
+        ]
+      },
+      {
+        id: 't2', num: '2', title: 'Pre-conditions & Post-conditions',
+        sub: 'Tiền điều kiện (trách nhiệm người gọi) vs Hậu điều kiện (cam kết của hàm)',
+        points: [
+          '<strong>Pre-conditions:</strong> Điều kiện bắt buộc phải đúng trước khi gọi hàm — trách nhiệm của <strong>người gọi (caller)</strong> (VD: <code class="inline-code">x &gt;= 0</code> trước khi gọi <code class="inline-code">squareRoot(x)</code>).',
+          '<strong>Post-conditions:</strong> Điều kiện hàm <strong>cam kết đảm bảo</strong> sau khi thực thi xong (VD: trả về căn bậc hai của <code class="inline-code">x</code>).'
+        ]
+      },
+      {
+        id: 't3', num: '3', title: 'Data Structure vs ADT & "Bức tường ADT"',
+        sub: 'Employee[] vs 2 mảng song song • Máy lấy nước/đá • Vi phạm bức tường ADT',
+        points: [
+          '<strong>Data Structure:</strong> Cấu trúc cụ thể lưu trữ dữ liệu (VD: <code class="inline-code">Employee[] workers</code> tốt hơn 2 mảng song song <code class="inline-code">names[]</code> &amp; <code class="inline-code">salaries[]</code> nhờ Encapsulation &amp; Cohesion).',
+          '<strong>ADT (Abstract Data Type):</strong> Tập hợp dữ liệu kèm đặc tả các thao tác (<code class="inline-code">add, remove, find, display</code>); Data Structure chỉ là một phần bên trong khâu cài đặt của ADT.',
+          '<strong>Vi phạm bức tường ADT:</strong> Đi vòng qua Interface để chọc thẳng vào Data Structure bên dưới.'
+        ]
+      },
+      {
+        id: 't4', num: '4', title: 'Complex ADT (Cartesian vs Polar)',
+        sub: 'interface Complex • ComplexCart (real, imag) vs ComplexPolar (mag, ang)',
+        points: [
+          'Cùng thực thi giao diện <code class="inline-code">Complex</code> (<code class="inline-code">realpart, imagpart, mag, angle, add, minus, times</code>), giúp <code class="inline-code">TestComplex</code> cộng/trừ/nhân lẫn lộn giữa <code class="inline-code">ComplexCart</code> và <code class="inline-code">ComplexPolar</code>.',
+          '<strong>Lưu ý <code class="inline-code">times(Complex c)</code>:</strong> Phải dùng biến tạm <code class="inline-code">double tempReal</code> để tránh ghi đè <code class="inline-code">real</code> trước khi tính <code class="inline-code">imag</code>.'
+        ]
+      },
+      {
+        id: 't5', num: '5', title: 'Java Interface & Quy tắc Trình biên dịch',
+        sub: 'interface / implements • Đa thực thi • File .class riêng • instanceof / cast',
+        points: [
+          'Một lớp chỉ được <code class="inline-code">extends</code> tối đa 1 lớp cha, nhưng có thể <code class="inline-code">implements</code> <strong>nhiều interface</strong> cùng lúc.',
+          'Mỗi interface được biên dịch thành 1 file <code class="inline-code">.class</code> riêng. Không thể <code class="inline-code">new Complex()</code> trực tiếp, nhưng dùng làm kiểu biến tham chiếu, <code class="inline-code">instanceof</code> và ép kiểu.'
+        ]
+      },
+      {
+        id: 't6', num: '6', title: '2 Bẫy Kinh Điển của Interface (Câu 8 & Câu 12 đề cương)',
+        sub: 'Biến mặc định public static final • Hàm mặc định public abstract (Java 8: default)',
+        points: [
+          '<strong>Bẫy thuộc tính:</strong> Mọi biến trong interface mặc định là <code class="inline-code">public static final</code> (hằng số) → gán lại giá trị (<code class="inline-code">MAX = 200;</code>) gây <strong>Compilation Error</strong>.',
+          '<strong>Bẫy phương thức:</strong> Mặc định là <code class="inline-code">public abstract</code> (Java 8 thêm <code class="inline-code">default methods</code>). Lớp thường <code class="inline-code">implements</code> phải cài đặt đủ 100% và <strong>BẮT BUỘC ghi <code class="inline-code">public</code></strong>.'
+        ]
+      },
+      {
+        id: 't7', num: '7', title: 'So sánh Số thực (EPSILON) & toString()',
+        sub: 'Math.abs(a - b) < EPSILON • return (real + "")',
+        points: [
+          '<strong>EPSILON:</strong> Số thực <code class="inline-code">double</code> có sai số làm tròn (nhất là khi đổi Polar ↔ Cartesian), nên trong <code class="inline-code">equals()</code> dùng <code class="inline-code">Math.abs(realpart() - temp.realpart()) &lt; EPSILON</code>.',
+          '<strong>toString():</strong> Phải viết <code class="inline-code">return (real + "");</code> để chuyển <code class="inline-code">double</code> sang <code class="inline-code">String</code> (viết <code class="inline-code">return (real);</code> gây lỗi biên dịch).'
+        ]
+      },
+      {
+        id: 't8', num: '8', title: 'So sánh Abstract Class vs Interface & Fraction ADT',
+        sub: 'FractionI • Fraction (2 biến) vs FractionArr (mảng 2 phần tử) • private static gcd',
+        points: [
+          '<strong>Fraction ADT:</strong> Khi lập trình theo giao diện <code class="inline-code">FractionI</code>, đổi từ <code class="inline-code">new Fraction(a, b)</code> sang <code class="inline-code">new FractionArr(a, b)</code> không cần sửa bất kỳ dòng code tính toán nào bên dưới.',
+          '<strong>Helper nội bộ:</strong> <code class="inline-code">private static int gcd(int a, int b)</code> khai báo <code class="inline-code">private</code> vì chỉ dùng nội bộ cho <code class="inline-code">simplify()</code>.'
+        ]
+      }
+    ];
+
+    const FLASHCARDS = [
+      { id: 1, cat: 'Nguyên lý SE & ADT', q: 'Phân biệt Coupling (Liên kết) và Cohesion (Tính gắn kết) trong thiết kế OOP?', a: 'Coupling hướng tới giảm phụ thuộc chéo giữa các lớp (Loose coupling). Cohesion đòi hỏi mỗi lớp chỉ đại diện cho 1 thực thể với các chức năng gắn kết logic chặt chẽ.' },
+      { id: 2, cat: 'Nguyên lý SE & ADT', q: 'Lợi ích lớn nhất của "Bức tường" Che giấu thông tin (Information Hiding) quanh lớp T?', a: 'Có thể thay thế cài đặt bên trong lớp T bằng phiên bản mới tối ưu hơn mà không cần sửa bất kỳ dòng code nào ở lớp khách Q.' },
+      { id: 3, cat: 'Nguyên lý SE & ADT', q: 'Trách nhiệm của Pre-conditions và Post-conditions thuộc về ai?', a: 'Pre-conditions: trách nhiệm của người gọi hàm (caller) phải đảm bảo trước khi gọi.\nPost-conditions: cam kết của hàm sau khi thực thi xong.' },
+      { id: 4, cat: 'Nguyên lý SE & ADT', q: 'Sự khác biệt bản chất giữa Data Structure và ADT (Abstract Data Type)?', a: 'Data Structure là cấu trúc cụ thể lưu dữ liệu (như mảng). ADT = dữ liệu + bản đặc tả thao tác (what, không nói how); Data Structure chỉ nằm trong khâu cài đặt của ADT.' },
+      { id: 5, cat: 'Nguyên lý SE & ADT', q: 'Hành động nào bị coi là "Vi phạm bức tường ADT"?', a: 'Chương trình cố tình đi vòng qua Interface để truy cập trực tiếp vào cấu trúc dữ liệu (Data Structure) bên dưới.' },
+      { id: 6, cat: 'Nguyên lý SE & ADT', q: 'Tại sao Employee[] workers tốt hơn 2 mảng song song names[] và salaries[]?', a: 'Gom nhóm tên & lương của cùng 1 nhân viên vào 1 đối tượng (đảm bảo Encapsulation & Cohesion), tránh rủi ro lệch chỉ số.' },
+      { id: 7, cat: 'Nguyên lý SE & ADT', q: 'Tại sao các kiểu nguyên thủy int, double, boolean cũng được xem như ADT?', a: 'Vì chúng đi kèm tập phép toán xác định (+, -, *, /, &&, ||...) trong khi chi tiết biểu diễn nhị phân bên dưới được che giấu.' },
+      { id: 8, cat: 'Complex & Fraction', q: 'Tại sao TestComplex có thể chạy a.minus(d) giữa ComplexCart và ComplexPolar?', a: 'Vì cả hai đều implements chung interface Complex (cùng có realpart(), imagpart(), mag(), angle()) và tham số minus() nhận kiểu Complex.' },
+      { id: 9, cat: 'Complex & Fraction', q: 'Tại sao trong ComplexCart.times(Complex c) phải dùng biến phụ double tempReal?', a: 'Vì nếu ghi đè thẳng lên real ở dòng 1, dòng 2 tính imag sẽ dùng nhầm giá trị real mới thay vì real gốc (Logic Error).' },
+      { id: 10, cat: 'Complex & Fraction', q: 'Tại sao trong ComplexCart.toString() phải viết return (real + ""); thay vì return (real);?', a: 'toString() trả về String còn real là double; nối với "" chuyển double sang String, còn return (real); gây Compilation Error.' },
+      { id: 11, cat: 'Complex & Fraction', q: 'Tại sao trong Complex.equals() nên dùng Math.abs(a - b) < EPSILON thay vì ==?', a: 'Vì số thực double thường phát sinh sai số làm tròn rất nhỏ khi tính toán (đặc biệt khi đổi qua lại Polar <-> Cartesian).' },
+      { id: 12, cat: 'Complex & Fraction', q: 'Đổi FractionI f1 = new Fraction(a, b) sang new FractionArr(a, b) cần sửa mấy dòng phía dưới?', a: '0 dòng! Toàn bộ phần xử lý phía dưới chỉ làm việc qua giao diện FractionI (Loose coupling).' },
+      { id: 13, cat: 'Complex & Fraction', q: 'Tại sao hàm gcd(int a, int b) trong lớp Fraction lại khai báo là private static?', a: 'Vì gcd chỉ là hàm hỗ trợ nội bộ cho simplify() bên trong Fraction, không cần lộ ra cho lớp khách gọi.' },
+      { id: 14, cat: 'Quy tắc Interface', q: 'Mọi biến khai báo trong Java Interface mặc định có các modifier nào?', a: 'public static final (hằng số). Cố tình gán lại giá trị trong lớp implements sẽ gây Compilation Error.' },
+      { id: 15, cat: 'Quy tắc Interface', q: 'Mọi phương thức khai báo trong Interface (Java 7 trở về trước) mặc định có modifier nào?', a: 'public abstract (không có thân hàm {}).' },
+      { id: 16, cat: 'Quy tắc Interface', q: 'Từ Java 8, loại phương thức nào được bổ sung vào Interface để có sẵn thân hàm?', a: 'default methods (cho phép định nghĩa sẵn phần thân hàm để lớp thực thi kế thừa hoặc ghi đè).' },
+      { id: 17, cat: 'Quy tắc Interface', q: 'Tại sao khi implements phương thức từ Interface bắt buộc phải ghi rõ từ khóa public?', a: 'Vì hàm trong Interface mặc định là public; nếu không ghi gì sẽ thành package-private (hẹp hơn public) -> Compilation Error.' },
+      { id: 18, cat: 'Quy tắc Interface', q: 'Interface có được biên dịch thành file .class riêng không? Có new trực tiếp được không?', a: 'Có biên dịch thành file .class riêng. KHÔNG thể new trực tiếp, nhưng dùng làm kiểu biến tham chiếu, instanceof và ép kiểu.' },
+      { id: 19, cat: 'Quy tắc Interface', q: 'Interface trong Java có thể chứa Constructor không?', a: 'KHÔNG, vì Interface không có thuộc tính thực thể (instance fields) và không thể tạo đối tượng trực tiếp.' },
+      { id: 20, cat: 'Bẫy & So sánh', q: 'Một lớp bình thường trong Java có thể extends và implements tối đa bao nhiêu?', a: 'extends tối đa 1 lớp cha, nhưng có thể implements nhiều interface cùng lúc (implements I1, I2, I3).' },
+      { id: 21, cat: 'Bẫy & So sánh', q: 'abstract class PartialComplex implements Complex chỉ cài 3/7 hàm có lỗi không?', a: 'KHÔNG lỗi! Biên dịch bình thường, 4 hàm còn lại đẩy trách nhiệm cho lớp con cụ thể kế thừa nó.' },
+      { id: 22, cat: 'Bẫy & So sánh', q: 'class C implements A, B (cả A và B đều có void show()). C cài 1 hàm public void show() có lỗi không?', a: 'KHÔNG lỗi! Cả A và B chỉ có đặc tả (không có thân hàm xung đột), C chỉ cần cung cấp 1 bản cài đặt duy nhất.' },
+      { id: 23, cat: 'Bẫy & So sánh', q: 'Complex a = new ComplexCart(10, 12); Biểu thức (a instanceof Complex) trả về gì?', a: 'true! Hoàn toàn hợp lệ vì ComplexCart thực thi giao diện Complex.' },
+      { id: 24, cat: 'Bẫy & So sánh', q: 'Khi nào nên ưu tiên chọn Interface thay vì Abstract Class?', a: 'Khi muốn quy định hành vi/khả năng chung (như Comparable, ChietKhau) cho các lớp không cùng huyết thống kế thừa, hoặc cần đa kế thừa hành vi.' }
+    ];
+
+    const QUIZ_DATA = [
+      { id: 1, q: 'Trong các nguyên lý thiết kế phần mềm hướng đối tượng, sự khác biệt giữa Coupling (Liên kết) và Cohesion (Tính gắn kết) là gì?', opts: ['Coupling là gom nhiều chức năng vào một lớp; Cohesion là tăng sự phụ thuộc giữa các lớp.', 'Coupling hướng tới việc giảm thiểu sự phụ thuộc chéo giữa các lớp (Loose coupling); Cohesion đòi hỏi mỗi lớp chỉ đại diện cho một thực thể duy nhất với các chức năng liên kết logic chặt chẽ.', 'Coupling chỉ áp dụng cho Interface; Cohesion chỉ áp dụng cho Abstract Class.', 'Cả hai nguyên lý đều yêu cầu công khai toàn bộ thuộc tính của lớp để các lớp khác dễ truy xuất.'], ans: 1, exp: 'Loose coupling giảm phụ thuộc chéo; Cohesion tập trung chức năng gắn kết cho 1 thực thể duy nhất.' },
+      { id: 2, q: 'Trong nguyên lý Che giấu thông tin (Information Hiding — ẩn dụ "The Walls"), nếu lớp Q sử dụng dịch vụ của lớp T, lợi ích lớn nhất của "bức tường" bao quanh lớp T là gì?', opts: ['Lớp Q hoàn toàn bị cô lập và không thể gọi bất kỳ phương thức nào của lớp T.', 'Ta có thể thay thế bên trong lớp T bằng một phiên bản cài đặt mới tối ưu hơn mà không cần sửa bất kỳ dòng mã nào ở lớp Q.', 'Lớp Q có thể truy cập trực tiếp vào cấu trúc dữ liệu bên trong của lớp T để tăng tốc độ chạy.', 'Trình biên dịch không cần kiểm tra lỗi cú pháp của lớp T nữa.'], ans: 1, exp: 'Bức tường ẩn cách cài đặt của T, giúp nâng cấp/thay thế T mà lớp khách Q không bị ảnh hưởng.' },
+      { id: 3, q: 'Xét đặc tả phương thức:\n// Pre-cond: x >= 0\n// Post-cond: Return the square root of x\npublic static double squareRoot(double x) { ... }\nPhát biểu nào sau đây là ĐÚNG về trách nhiệm của Pre-conditions và Post-conditions?', opts: ['Pre-conditions là điều kiện người gọi hàm (caller) phải đảm bảo trước khi gọi; Post-conditions là điều kiện hàm cam kết đảm bảo sau khi chạy xong.', 'Pre-conditions là trách nhiệm của người viết hàm; Post-conditions là trách nhiệm của người gọi hàm.', 'Pre-conditions chỉ kiểm tra kiểu dữ liệu trả về; Post-conditions chỉ kiểm tra tên tham số.', 'Cả hai đều là các từ khóa bắt buộc trong cú pháp Java để chương trình biên dịch được.'], ans: 0, exp: 'Caller phải đảm bảo Pre-conditions trước khi gọi; hàm cam kết đảm bảo Post-conditions sau khi chạy.' },
+      { id: 4, q: 'Sự khác biệt bản chất giữa Cấu trúc dữ liệu (Data Structure) và Kiểu dữ liệu trừu tượng (ADT – Abstract Data Type) là gì?', opts: ['Data Structure chỉ nói thao tác làm gì; ADT là mã nguồn cài đặt cụ thể trong ngôn ngữ lập trình.', 'Data Structure là cấu trúc cụ thể dùng để lưu trữ tập dữ liệu (như mảng); ADT gồm tập dữ liệu kèm đặc tả các thao tác (làm gì, không nói làm thế nào), và Data Structure chỉ là một phần trong khâu cài đặt của ADT.', 'ADT chỉ dùng cho các kiểu nguyên thủy; Data Structure chỉ dùng cho các đối tượng.', 'Không có sự khác biệt nào, hai thuật ngữ này hoàn toàn đồng nghĩa.'], ans: 1, exp: 'ADT là đặc tả (dữ liệu + thao tác), còn Data Structure nằm trong phần cài đặt bên dưới của ADT.' },
+      { id: 5, q: 'Trong mô hình "Bức tường thao tác ADT" (Wall of ADT operations), hành động nào sau đây bị coi là VI PHẠM bức tường ADT?', opts: ['Chương trình gọi phương thức add() hoặc find() thông qua Interface để tương tác với dữ liệu.', 'Chương trình cố tình đi vòng qua Interface để truy cập trực tiếp vào cấu trúc dữ liệu (Data Structure) nằm bên dưới.', 'Lập trình viên thay đổi cấu trúc dữ liệu lưu trữ bên trong từ 2 biến rời sang mảng 2 phần tử.', 'Người dùng không biết thuật toán bên trong hàm find() được viết như thế nào.'], ans: 1, exp: 'Đi vòng qua Interface để truy cập thẳng Data Structure là vi phạm bức tường ADT.' },
+      { id: 6, q: 'Xét ví dụ Số phức (Complex ADT) được cài đặt bằng 2 lớp độc lập là ComplexCart (lưu real, imag) và ComplexPolar (lưu mag, ang), cả hai đều implements interface Complex. Tại sao chương trình TestComplex có thể thực hiện phép toán a.minus(d) giữa một đối tượng ComplexCart (a) và một đối tượng ComplexPolar (d)?', opts: ['Vì ComplexCart kế thừa từ ComplexPolar bằng từ khóa extends.', 'Vì trình biên dịch tự động ép kiểu ComplexPolar thành ComplexCart.', 'Vì cả hai lớp đều thực thi chung giao diện Complex (cùng có các phương thức realpart(), imagpart(), mag(), angle()) và tham số của minus() nhận vào kiểu giao diện Complex.', 'Vì Java cho phép cộng trừ trực tiếp mọi đối tượng bất kỳ với nhau.'], ans: 2, exp: 'Cả hai đều thực thi chung interface Complex nên tương thích hoàn toàn qua kiểu tham chiếu Complex.' },
+      { id: 7, q: 'Xét phương thức nhân hai số phức times(Complex c) trong lớp ComplexCart. Nếu viết:\nreal = real * c.realpart() - imag * c.imagpart();\nimag = real * c.imagpart() + imag * c.realpart();\nTại sao cách viết này bị SAI LOGIC (và cần dùng biến phụ double tempReal)?', opts: ['Vì dòng đầu tiên đã ghi đè giá trị mới lên biến real, nên ở dòng thứ hai phép tính imag đã dùng nhầm giá trị real mới thay vì real gốc.', 'Vì không thể gọi c.realpart() hai lần trong cùng một phương thức.', 'Vì kiểu double không hỗ trợ phép nhân trực tiếp.', 'Vì thiếu từ khóa this trước biến imag.'], ans: 0, exp: 'Dòng 1 làm thay đổi real nên dòng 2 tính imag bị sai; phải lưu tạm vào tempReal.' },
+      { id: 8, q: 'Trong phương thức public String toString() của lớp ComplexCart (với private double real;), tại sao ta phải viết return (real + ""); mà KHÔNG THỂ viết return (real);?', opts: ['Vì biến real là private nên không thể dùng trong lệnh return.', 'Vì phương thức toString() có kiểu trả về là String, trong khi real có kiểu double; nối với "" giúp chuyển double sang String, còn return (real); sẽ gây Compilation Error do không khớp kiểu trả về.', 'Vì dấu ngoặc tròn () chỉ áp dụng cho chuỗi String.', 'Vì return (real); sẽ gây ra NullPointerException lúc chạy.'], ans: 1, exp: 'toString() trả về String còn real là double; nối với "" để chuyển đổi sang String.' },
+      { id: 9, q: 'Xét một biến được khai báo bên trong Java Interface:\ninterface MyInterface { int NUM = 10; }\nMặc định trình biên dịch Java sẽ tự động hiểu biến NUM có các từ khóa bổ nghĩa (modifiers) nào?', opts: ['private static int NUM = 10;', 'protected final int NUM = 10;', 'public static final int NUM = 10;', 'public abstract int NUM = 10;'], ans: 2, exp: 'Mọi biến khai báo trong Java Interface mặc định là public static final.' },
+      { id: 10, q: 'Xét đoạn mã sau:\ninterface Config { int MAX = 100; }\nclass App implements Config {\n    public void reset() { MAX = 200; }\n}\nĐiều gì sẽ xảy ra khi biên dịch đoạn mã trên?', opts: ['Biên dịch thành công và giá trị MAX đổi thành 200.', 'Xảy ra Compilation Error vì mọi biến trong interface mặc định là final (hằng số), không thể gán lại giá trị mới.', 'Biên dịch thành công nhưng gây Runtime Error khi gọi reset().', 'Biên dịch thành công và chỉ thay đổi bản sao MAX riêng của lớp App.'], ans: 1, exp: 'MAX là hằng số final nên gán lại giá trị gây Compilation Error ngay.' },
+      { id: 11, q: 'Theo chuẩn Java (từ Java 7 trở về trước), mọi phương thức khai báo trong một interface (không ghi modifier) đều mặc định mang hai từ khóa nào?', opts: ['private abstract', 'protected static', 'public abstract', 'public final'], ans: 2, exp: 'Phương thức trong interface mặc định là public abstract.' },
+      { id: 12, q: 'Từ phiên bản Java 8 trở đi, Java bổ sung thêm loại phương thức nào vào Interface để cho phép định nghĩa sẵn phần thân hàm (mà lớp thực thi có thể kế thừa hoặc ghi đè)?', opts: ['default methods', 'constructor methods', 'private abstract methods', 'final methods'], ans: 0, exp: 'Java 8 bổ sung default methods có sẵn thân hàm trong interface.' },
+      { id: 13, q: 'Xét đoạn mã sau:\ninterface Character { void attack(); void defend(); }\nclass Warrior implements Character {\n    void attack() { System.out.println("Attack"); }\n}\nĐoạn mã trên mắc cùng lúc 2 lỗi biên dịch nào?', opts: ['Interface thiếu từ khóa abstract và phương thức attack() không có kiểu trả về.', '(1) Lớp Warrior chưa cài đặt đủ phương thức defend() của interface; (2) Phương thức attack() ở lớp Warrior thiếu từ khóa public (làm giảm phạm vi truy cập từ public xuống package-private).', '(1) Không thể dùng từ khóa implements với interface; (2) Không được dùng System.out.println trong lớp thực thi interface.', 'Chỉ có 1 lỗi là thiếu phương thức defend(), còn void attack() hoàn toàn hợp lệ.'], ans: 1, exp: 'Vừa thiếu cài đặt defend(), vừa thiếu từ khóa public ở attack().' },
+      { id: 14, q: 'Tại sao khi một lớp cài đặt (implements) một phương thức từ Interface, lập trình viên BẮT BUỘC phải ghi rõ từ khóa public trước phương thức đó?', opts: ['Vì phương thức trong Interface mặc định là public; nếu ở lớp cài đặt không ghi gì thì nó trở thành package-private (hẹp hơn public), vi phạm quy tắc ghi đè của Java và gây lỗi biên dịch.', 'Vì mọi phương thức trong Java đều bắt buộc phải là public.', 'Vì nếu không ghi public thì phương thức đó tự động biến thành static.', 'Vì từ khóa public giúp phương thức có thể gọi được bằng super().'], ans: 0, exp: 'Không được thu hẹp phạm vi truy cập từ public xuống package-private khi cài đặt phương thức interface.' },
+      { id: 15, q: 'Phát biểu nào sau đây là ĐÚNG về việc biên dịch và khởi tạo một Java Interface (ví dụ: Complex.java)?', opts: ['Interface không được biên dịch thành file .class riêng mà gộp chung vào lớp implements nó.', 'Có thể khởi tạo trực tiếp đối tượng bằng lệnh Complex c = new Complex();.', 'Mỗi interface vẫn được biên dịch thành một file bytecode .class riêng; không thể khởi tạo trực tiếp bằng new, nhưng được phép dùng làm kiểu biến tham chiếu, dùng trong instanceof và ép kiểu.', 'Không thể dùng tên interface làm kiểu dữ liệu cho tham số của phương thức.'], ans: 2, exp: 'Interface biên dịch ra file .class riêng, không new trực tiếp được nhưng dùng làm kiểu tham chiếu/instanceof/cast.' },
+      { id: 16, q: 'Trong phương thức equals(Object cl) của lớp ComplexCart, tại sao tác giả so sánh phần thực và phần ảo bằng biểu thức:\nMath.abs(realpart() - temp.realpart()) < EPSILON\nthay vì dùng trực tiếp realpart() == temp.realpart()?', opts: ['Vì toán tử == gây lỗi biên dịch khi so sánh hai giá trị trả về từ phương thức.', 'Vì số thực dấu phẩy động (double) thường phát sinh sai số làm tròn rất nhỏ trong quá trình tính toán (đặc biệt khi chuyển đổi qua lại giữa Polar và Cartesian), nên cần so sánh độ lệch tuyệt đối nhỏ hơn một ngưỡng EPSILON.', 'Vì phương thức realpart() trả về kiểu String.', 'Vì Math.abs() chạy nhanh hơn toán tử ==.'], ans: 1, exp: 'So sánh số thực bằng EPSILON giúp tránh sai số làm tròn dấu phẩy động.' },
+      { id: 17, q: 'Xét bài tập thiết kế Phân số (Fraction ADT) với interface FractionI và hai lớp cài đặt là Fraction (dùng 2 biến int numer, denom) và FractionArr (dùng mảng int[] members có 2 phần tử). Nếu ta đổi dòng FractionI f1 = new Fraction(a, b); thành FractionI f1 = new FractionArr(a, b); trong TestFraction, phần code tính toán f1.add(f2), f1.minus(f2) phía dưới cần sửa bao nhiêu dòng?', opts: ['Không cần sửa bất kỳ dòng nào, vì toàn bộ phần xử lý phía dưới chỉ làm việc thông qua giao diện FractionI.', 'Phải sửa toàn bộ các lời gọi add(), minus(), times() sang thao tác chỉ số mảng.', 'Phải sửa lại khai báo của interface FractionI.', 'Chương trình không thể chạy được vì mảng không thể thực thi interface.'], ans: 0, exp: 'Nhờ lập trình theo giao diện FractionI (Loose coupling), không cần sửa dòng nào phía dưới.' },
+      { id: 18, q: 'Trong lớp Fraction (cài đặt FractionI), phương thức tìm ước chung lớn nhất được khai báo là private static int gcd(int a, int b). Tại sao gcd lại được khai báo là private?', opts: ['Vì interface FractionI bắt buộc mọi phương thức bổ sung phải là private.', 'Vì gcd chỉ là hàm hỗ trợ nội bộ cho việc rút gọn phân số (simplify) bên trong lớp Fraction, không cần thiết phải lộ ra cho lớp khách (client) gọi.', 'Vì phương thức static trong Java bắt buộc phải đi kèm với private.', 'Vì nếu để public thì sẽ bị xung đột với lớp Math.'], ans: 1, exp: 'Hàm hỗ trợ nội bộ nên ẩn bằng private theo nguyên lý Information Hiding.' },
+      { id: 19, q: 'Một lớp thông thường trong Java có thể kế thừa và thực thi theo cấu trúc nào sau đây?', opts: ['Kế thừa nhiều lớp cha (extends A, B) và chỉ thực thi tối đa 1 interface (implements I1).', 'Kế thừa tối đa 1 lớp cha (extends A) và có thể thực thi nhiều interface cùng lúc (implements I1, I2, I3).', 'Kế thừa nhiều lớp cha và thực thi nhiều interface cùng lúc.', 'Một lớp đã extends một lớp cha thì không được phép implements thêm bất kỳ interface nào.'], ans: 1, exp: 'Java hỗ trợ đơn kế thừa class (extends tối đa 1) và đa thực thi interface (implements nhiều).' },
+      { id: 20, q: 'Nhận định nào sau đây là SAI khi so sánh giữa Abstract Class và Interface trong Java?', opts: ['Abstract Class có thể có Constructor (để lớp con gọi qua super()), còn Interface không có Constructor.', 'Abstract Class có thể chứa thuộc tính với nhiều mức truy cập (private, protected, public), còn thuộc tính trong Interface mặc định là public static final.', 'Lớp con dùng extends cho Abstract Class và dùng implements cho Interface.', 'Interface có thể khởi tạo đối tượng trực tiếp bằng toán tử new, còn Abstract Class thì không.'], ans: 3, exp: 'Cả Abstract Class và Interface đều KHÔNG thể khởi tạo đối tượng trực tiếp bằng toán tử new.' },
+      { id: 21, q: 'Khi nào lập trình viên nên ưu tiên chọn Interface thay vì Abstract Class trong thiết kế OOP?', opts: ['Khi muốn quy định một tập hành vi / khả năng chung (như Comparable, ChietKhau) cho nhiều lớp không có quan hệ huyết thống kế thừa với nhau, hoặc cần đạt hiệu ứng đa kế thừa hành vi.', 'Khi muốn chia sẻ sẵn các thuộc tính private/protected và mã nguồn cài đặt chung giữa các lớp có quan hệ is-a chặt chẽ.', 'Khi cần viết Constructor có tham số để khởi tạo dữ liệu chung cho các lớp con.', 'Khi muốn tạo ra các đối tượng trực tiếp mà không cần viết lớp con.'], ans: 0, exp: 'Interface lý tưởng để quy định hành vi/khả năng chung cho các lớp không cùng huyết thống.' },
+      { id: 22, q: 'Xét giao diện chuẩn Comparable<T> trong gói java.lang:\npublic interface Comparable<T> { int compareTo(T other); }\nNếu lớp Shape implements Comparable<Shape> và viết int compareTo(Shape x) { ... } (không có từ khóa public trước int), chuyện gì sẽ xảy ra khi biên dịch thực tế?', opts: ['Biên dịch thành công vì trong cùng gói java.lang.', 'Xảy ra Compilation Error vì compareTo trong Comparable mặc định là public, nên lớp Shape bắt buộc phải khai báo public int compareTo(Shape x).', 'Biên dịch thành công nhưng không so sánh được hai hình Shape.', 'Xảy ra Runtime Error.'], ans: 1, exp: 'Thiếu từ khóa public khi cài đặt compareTo() sẽ gây Compilation Error.' },
+      { id: 23, q: 'Trong biểu đồ UML, tại sao cách tổ chức mảng đối tượng Employee[] workers = new Employee[500]; lại được đánh giá là "lựa chọn tốt hơn" (better choice) so với việc dùng 2 mảng song song String[] names = new String[500]; và double[] salaries = new double[500];?', opts: ['Vì mảng đối tượng tốn ít bộ nhớ RAM hơn mảng nguyên thủy.', 'Vì nó gom nhóm dữ liệu tên và lương của cùng một nhân viên vào một thực thể duy nhất (đảm bảo tính đóng gói và tính gắn kết Cohesion), tránh rủi ro lệch chỉ số giữa hai mảng rời.', 'Vì Java không hỗ trợ khai báo hai mảng cùng lúc trong một lớp.', 'Vì mảng đối tượng tự động sắp xếp theo lương tăng dần.'], ans: 1, exp: 'Gom nhóm dữ liệu liên quan vào 1 lớp Employee đảm bảo Encapsulation & Cohesion.' },
+      { id: 24, q: 'Tại sao các kiểu dữ liệu nguyên thủy dựng sẵn của Java như int, double, boolean cũng có thể được xem như những ADT (Abstract Data Types)?', opts: ['Vì chúng đi kèm một tập các phép toán xác định (như +, -, *, / cho int; &&, ||, ! cho boolean) trong khi chi tiết biểu diễn nhị phân bên dưới được che giấu khỏi lập trình viên.', 'Vì int và boolean thực chất đều implements từ interface Complex.', 'Vì chúng có thể được khởi tạo bằng từ khóa new.', 'Vì chúng không thể lưu trữ giá trị trong bộ nhớ.'], ans: 0, exp: 'Các kiểu nguyên thủy có tập phép toán xác định và ẩn cách biểu diễn bit bên dưới.' },
+      { id: 25, q: 'Xét đoạn mã sử dụng interface Complex:\nComplex a = new ComplexCart(10.0, 12.0);\nif (a instanceof Complex) { Complex temp = (Complex) a; }\nNhận định nào sau đây là ĐÚNG về đoạn mã trên?', opts: ['Gây Compilation Error vì không thể dùng tên interface Complex ở vế phải của toán tử instanceof.', 'Điều kiện if trả về false vì a là đối tượng ComplexCart chứ không phải Complex.', 'Biên dịch thành công và điều kiện if trả về true vì ComplexCart thực thi giao diện Complex.', 'Gây ClassCastException tại dòng ép kiểu (Complex) a.'], ans: 2, exp: 'instanceof và ép kiểu với interface hoàn toàn hợp lệ và trả về true.' },
+      { id: 26, q: 'Nếu một lớp trừu tượng abstract class PartialComplex implements Complex chỉ cài đặt 3 trên tổng số 7 phương thức của interface Complex, điều gì sẽ xảy ra?', opts: ['Xảy ra Compilation Error vì mọi lớp implements interface đều phải cài đặt đủ 100% phương thức.', 'Biên dịch hoàn toàn bình thường; 4 phương thức còn lại sẽ phải được cài đặt bởi lớp con cụ thể kế thừa từ PartialComplex.', '4 phương thức còn lại tự động được trình biên dịch tạo thân hàm rỗng.', 'Xảy ra Runtime Error ngay khi chương trình khởi chạy.'], ans: 1, exp: 'Abstract class implements interface được phép chỉ cài đặt một phần.' },
+      { id: 27, q: 'Xét hai kiểu khai báo biến trong hàm main() của TestFraction:\nCách 1: FractionI f1 = new Fraction(2, 4);\nCách 2: Fraction f1 = new Fraction(2, 4);\nƯu điểm lớn nhất của Cách 1 (lập trình theo Interface) so với Cách 2 là gì?', opts: ['Giảm sự phụ thuộc (Loose coupling): sau này có thể dễ dàng đổi sang new FractionArr(2, 4) mà không ảnh hưởng đến phần code sử dụng biến f1.', 'Cách 1 cho phép gọi cả các phương thức private của lớp Fraction.', 'Cách 1 giúp chương trình chạy nhanh gấp đôi Cách 2.', 'Cách 2 gây lỗi biên dịch vì Fraction đã implements FractionI.'], ans: 0, exp: 'Khai báo theo kiểu Interface giúp giảm phụ thuộc (Loose coupling) vào lớp cài đặt cụ thể.' },
+      { id: 28, q: 'Trong Java, một Interface có thể chứa Constructor không?', opts: ['Có, dùng để khởi tạo các hằng số static final.', 'Có, nhưng chỉ được chứa constructor không tham số.', 'Không, vì Interface không có thuộc tính thực thể (instance fields) và không thể tạo đối tượng trực tiếp.', 'Có, từ phiên bản Java 8 trở đi.'], ans: 2, exp: 'Interface tuyệt đối không thể chứa Constructor.' },
+      { id: 29, q: 'Cho interface A có phương thức void show(); và interface B có phương thức void show();. Nếu một lớp class C implements A, B và cài đặt public void show() { System.out.println("C"); }, điều gì sẽ xảy ra?', opts: ['Xảy ra Compilation Error do xung đột đa kế thừa (Diamond Problem) giữa A và B.', 'Biên dịch và chạy hoàn toàn bình thường vì cả A và B chỉ đưa ra bản đặc tả (không có thân hàm xung đột), lớp C chỉ cần cung cấp một bản cài đặt duy nhất cho show().', 'Lớp C bắt buộc phải viết 2 phương thức show() riêng biệt cho A và B.', 'Xảy ra Runtime Error khi gọi show().'], ans: 1, exp: 'Vì interface không có thân hàm xung đột nên C chỉ cần cung cấp 1 bản cài đặt duy nhất.' },
+      { id: 30, q: 'Trong một hệ thống hướng đối tượng, việc lớp Q không cần biết lớp T dùng thuật toán hay cấu trúc dữ liệu gì bên trong, mà chỉ cần biết cách gọi phương thức (header) và đặc tả đầu vào/đầu ra (pre/post-conditions) thể hiện rõ nhất nguyên lý nào?', opts: ['Inheritance (Kế thừa)', 'Method Overloading (Nạp chồng)', 'Information Hiding & Abstraction (Che giấu thông tin & Trừu tượng hóa)', 'Tight Coupling (Liên kết chặt chẽ)'], ans: 2, exp: 'Đây chính là bản chất của Information Hiding & Abstraction.' }
+    ];
+
+    const EXAM_TRAPS = [
+      { title: '1. Gán lại hằng số Interface', tag: 'Compile Error', desc: 'Biến trong interface mặc định là public static final.', bad: 'MAX = 200; // trong implements Config', good: 'Chỉ đọc: int x = Config.MAX;' },
+      { title: '2. Quên public khi implements', tag: 'Compile Error', desc: 'Hàm interface mặc định là public; bỏ public làm giảm visibility.', bad: 'void attack() { ... }', good: 'public void attack() { ... }' },
+      { title: '3. Thiếu phương thức khi implements', tag: 'Compile Error', desc: 'Lớp cụ thể phải cài đủ 100% phương thức của interface.', bad: 'class Warrior implements Character { /* thiếu defend */ }', good: 'Cài đủ attack() và defend() (hoặc thêm abstract)' },
+      { title: '4. Khởi tạo new Interface()', tag: 'Compile Error', desc: 'Không thể khởi tạo đối tượng trực tiếp từ interface.', bad: 'Complex c = new Complex();', good: 'Complex c = new ComplexCart(1, 2);' },
+      { title: '5. Quên tempReal trong times()', tag: 'Logic Error', desc: 'Ghi đè real ở dòng 1 làm sai phép tính imag ở dòng 2.', bad: 'real = ...; imag = real * ...;', good: 'double tempReal = ...; imag = ...; real = tempReal;' },
+      { title: '6. Viết return (real); ở toString()', tag: 'Compile Error', desc: 'double không tự chuyển thành kiểu trả về String.', bad: 'public String toString() { return (real); }', good: 'public String toString() { return (real + ""); }' },
+      { title: '7. Dùng == so sánh double', tag: 'Sai số', desc: 'Số thực dấu phẩy động dễ lệch 1e-15 khi đổi Polar/Cart.', bad: 'realpart() == temp.realpart()', good: 'Math.abs(realpart() - temp.realpart()) < EPSILON' },
+      { title: '8. extends nhiều lớp cha', tag: 'Compile Error', desc: 'Java chỉ cho extends 1 lớp, dùng implements cho nhiều interface.', bad: 'class C extends A, B {}', good: 'class C extends A implements I1, I2 {}' },
+      { title: '9. Viết Constructor trong Interface', tag: 'Compile Error', desc: 'Interface không có instance fields nên không có Constructor.', bad: 'interface Complex { Complex() {} }', good: 'Viết Constructor ở lớp cài đặt ComplexCart' },
+      { title: '10. Dùng 2 mảng song song', tag: 'Bad Design', desc: 'Tách names[] và salaries[] dễ lệch index, kém Cohesion.', bad: 'String[] names; double[] salaries;', good: 'Employee[] workers = new Employee[500];' }
+    ];
+
+    /* ==========================================================================
+       2. STATE & LOCALSTORAGE (key: 'java_lec9_adt_interface_progress')
+       ========================================================================== */
+    const STORAGE_KEY = 'java_lec9_adt_interface_progress';
+    let appState = { theme: 'dark', completedTopics: [], fcKnown: [], quizAnswers: {} };
+    let resetConfirmPending = false;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) appState = { ...appState, ...JSON.parse(raw) };
+      } catch (e) {}
+      applyTheme();
+    }
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appState)); } catch (e) {}
+      updateGlobalProgress();
+    }
+    function applyTheme() {
+      document.documentElement.setAttribute('data-theme', appState.theme);
+      const isDark = appState.theme === 'dark';
+      document.getElementById('desktopThemeBtn').textContent = isDark ? '☀️ Chuyển sang Light Mode' : '🌙 Chuyển sang Dark Mode';
+      document.getElementById('mobileThemeBtn').textContent = isDark ? '☀️ Light' : '🌙 Dark';
+    }
+    function toggleTheme() {
+      appState.theme = appState.theme === 'dark' ? 'light' : 'dark';
+      applyTheme(); saveState();
+    }
+    function handleResetAll() {
+      const btn = document.getElementById('resetAllBtn');
+      if (!resetConfirmPending) {
+        resetConfirmPending = true;
+        btn.textContent = '⚠️ Bấm lần nữa để xóa!';
+        setTimeout(() => { resetConfirmPending = false; btn.textContent = '↺ Reset tiến độ'; }, 3500);
+        return;
+      }
+      resetConfirmPending = false;
+      btn.textContent = '↺ Reset tiến độ';
+      appState = { theme: appState.theme, completedTopics: [], fcKnown: [], quizAnswers: {} };
+      saveState(); renderOverview(); filterFlashcards(); resetQuiz();
+    }
+
+    function updateGlobalProgress() {
+      const tCount = appState.completedTopics.length;
+      const fcCount = appState.fcKnown.length;
+      let qCorrect = 0;
+      QUIZ_DATA.forEach(q => { if (appState.quizAnswers[q.id] === q.ans) qCorrect++; });
+
+      document.getElementById('navOverviewBadge').textContent = `${tCount}/${OVERVIEW_TOPICS.length}`;
+      document.getElementById('navFcBadge').textContent = `${fcCount}/${FLASHCARDS.length}`;
+      document.getElementById('navQuizBadge').textContent = `${qCorrect}/${QUIZ_DATA.length}`;
+
+      const total = OVERVIEW_TOPICS.length + FLASHCARDS.length + QUIZ_DATA.length;
+      const pct = Math.round(((tCount + fcCount + qCorrect) / total) * 100);
+      const score10 = ((qCorrect / 30) * 10).toFixed(1);
+      document.getElementById('sidebarProgressPct').textContent = `${pct}%`;
+      document.getElementById('sidebarProgressFill').style.width = `${pct}%`;
+      document.getElementById('headerProgressPct').textContent = `${pct}%`;
+      document.getElementById('headerProgressFill').style.width = `${pct}%`;
+      document.getElementById('headerStatsText').textContent = `Bài học: ${tCount}/8 • Flashcards: ${fcCount}/24 • Trắc nghiệm: ${qCorrect}/30 (${score10}/10đ)`;
+    }
+
+    /* ==========================================================================
+       3. NAVIGATION
+       ========================================================================== */
+    let activeTab = 'overview';
+    function switchTab(tab) {
+      activeTab = tab;
+      document.querySelectorAll('.module-section').forEach(s => s.classList.remove('active'));
+      document.getElementById(`tab-${tab}`).classList.add('active');
+      document.querySelectorAll('.nav-btn, .mobile-nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    function switchLab(num) {
+      document.querySelectorAll('.lab-panel').forEach(p => p.classList.remove('active'));
+      document.getElementById(`lab-${num}`).classList.add('active');
+      document.querySelectorAll('.lab-tab-btn').forEach((b, idx) => b.classList.toggle('active', idx + 1 === num));
+    }
+
+    /* ==========================================================================
+       4. TAB 1: OVERVIEW
+       ========================================================================== */
+    function renderOverview() {
+      document.getElementById('roadmapContainer').innerHTML = OVERVIEW_TOPICS.map(t => {
+        const done = appState.completedTopics.includes(t.id);
+        return `
+          <div class="topic-card ${done ? 'completed' : ''}" id="card-${t.id}">
+            <div class="topic-header" onclick="document.getElementById('card-${t.id}').classList.toggle('open')">
+              <div class="topic-title-wrap">
+                <div class="topic-num">${done ? '✓' : t.num}</div>
+                <div>
+                  <div class="topic-title">${t.title}</div>
+                  <div class="topic-sub">${t.sub}</div>
+                </div>
+              </div>
+              <span style="color:var(--text-muted); font-size:18px;">▾</span>
+            </div>
+            <div class="topic-body">
+              <ul>${t.points.map(p => `<li>${p}</li>`).join('')}</ul>
+              <button class="btn btn-sm ${done ? 'btn-emerald' : 'btn-primary'}" onclick="toggleTopicDone('${t.id}')">
+                ${done ? '✓ Đã học (Bấm để bỏ)' : 'Đánh dấu đã học'}
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+    function toggleTopicDone(id) {
+      const idx = appState.completedTopics.indexOf(id);
+      if (idx >= 0) appState.completedTopics.splice(idx, 1);
+      else appState.completedTopics.push(id);
+      saveState(); renderOverview();
+      document.getElementById(`card-${id}`).classList.add('open');
+    }
+
+    /* ==========================================================================
+       5. TAB 2: 6 INTERACTIVE LABS
+       ========================================================================== */
+    // --- LAB 1: Wall of ADT ---
+    let wallImpl = 1, wallViolate = false;
+    function toggleWallImpl() { wallImpl = wallImpl === 1 ? 2 : 1; renderWallLab(); }
+    function toggleWallViolation() { wallViolate = !wallViolate; renderWallLab(); }
+    function renderWallLab() {
+      const dsTitle = wallImpl === 1 ? 'Impl 1: 2 biến rời' : 'Impl 2: Mảng int[2]';
+      const dsSub = wallImpl === 1 ? '(numer, denom)' : '(members[0], [1])';
+      document.getElementById('wallSvgStage').innerHTML = `
+        <svg width="560" height="190" viewBox="0 0 560 190">
+          <rect x="10" y="45" width="130" height="110" rx="8" fill="#151e30" stroke="#818cf8" stroke-width="2"/>
+          <text x="75" y="92" fill="#f8fafc" font-family="monospace" font-size="13" font-weight="bold" text-anchor="middle">Program</text>
+          <text x="75" y="112" fill="#94a3b8" font-family="monospace" font-size="11" text-anchor="middle">(Class Q)</text>
+
+          <rect x="200" y="32" width="160" height="140" rx="8" fill="#1c283f" stroke="#38bdf8" stroke-width="2.5"/>
+          <text x="280" y="52" fill="#38bdf8" font-family="sans-serif" font-size="11" font-weight="bold" text-anchor="middle">WALL OF ADT (Interface)</text>
+          <rect x="220" y="62" width="120" height="22" rx="4" fill="#0d1422" stroke="#2a3954"/><text x="280" y="77" fill="#e2e8f0" font-family="monospace" font-size="11" text-anchor="middle">add() / remove()</text>
+          <rect x="220" y="92" width="120" height="22" rx="4" fill="#0d1422" stroke="#2a3954"/><text x="280" y="107" fill="#e2e8f0" font-family="monospace" font-size="11" text-anchor="middle">find()</text>
+          <rect x="220" y="122" width="120" height="22" rx="4" fill="#0d1422" stroke="#2a3954"/><text x="280" y="137" fill="#e2e8f0" font-family="monospace" font-size="11" text-anchor="middle">display()</text>
+
+          <rect x="415" y="45" width="135" height="110" rx="8" fill="#151e30" stroke="${wallImpl === 1 ? '#10b981' : '#f59e0b'}" stroke-width="2"/>
+          <text x="482" y="88" fill="#f8fafc" font-family="monospace" font-size="12" font-weight="bold" text-anchor="middle">Data Structure</text>
+          <text x="482" y="108" fill="${wallImpl === 1 ? '#34d399' : '#fbbf24'}" font-family="monospace" font-size="11" text-anchor="middle">${dsTitle}</text>
+          <text x="482" y="126" fill="#94a3b8" font-family="monospace" font-size="10.5" text-anchor="middle">${dsSub}</text>
+
+          <line x1="140" y1="100" x2="196" y2="100" stroke="#38bdf8" stroke-width="2"/>
+          <polygon points="200,100 192,95 192,105" fill="#38bdf8"/>
+          <line x1="360" y1="100" x2="411" y2="100" stroke="#10b981" stroke-width="2"/>
+          <polygon points="415,100 407,95 407,105" fill="#10b981"/>
+
+          ${wallViolate ? `
+            <path d="M 75 45 Q 280 -10 482 42" fill="none" stroke="#f43f5e" stroke-width="2.5" stroke-dasharray="6,4"/>
+            <polygon points="482,45 475,35 487,36" fill="#f43f5e"/>
+            <text x="280" y="16" fill="#fb7185" font-family="sans-serif" font-size="11" font-weight="bold" text-anchor="middle">⚠️ VI PHẠM BỨC TƯỜNG ADT (TIGHT COUPLING!)</text>
+          ` : ''}
+        </svg>
+      `;
+      document.getElementById('wallStatusBox').textContent = wallViolate
+        ? `❌ CẢNH BÁO VI PHẠM BỨC TƯỜNG ADT!\nClass Q đang chọc thẳng vào ${dsTitle} bên trong T (bỏ qua Interface).\nHậu quả: Nếu đổi sang ${wallImpl === 1 ? 'Impl 2' : 'Impl 1'}, toàn bộ code ở Class Q sẽ bị HỎNG!`
+        : `✅ AN TOÀN (Loose Coupling & Information Hiding):\nĐang dùng ${dsTitle} ${dsSub} bên trong T.\nClass Q chỉ gọi qua Interface nên KHÔNG phải sửa bất kỳ dòng code nào!`;
+    }
+
+    // --- LAB 2: Complex ADT Playground ---
+    function getComplex(type, v1, v2) {
+      if (type === 'cart') {
+        const r = v1, im = v2;
+        return { r, im, mag: Math.hypot(r, im), ang: Math.atan2(im, r) };
+      } else {
+        const mag = v1, ang = (v2 * Math.PI) / 180;
+        return { r: mag * Math.cos(ang), im: mag * Math.sin(ang), mag, ang };
+      }
+    }
+    function updateComplexLab() {
+      const a = getComplex(document.getElementById('cTypeA').value, parseFloat(document.getElementById('cA1').value) || 0, parseFloat(document.getElementById('cA2').value) || 0);
+      const b = getComplex(document.getElementById('cTypeB').value, parseFloat(document.getElementById('cB1').value) || 0, parseFloat(document.getElementById('cB2').value) || 0);
+      const scale = 14, cx = 140, cy = 120;
+      const ax = cx + a.r * scale, ay = cy - a.im * scale;
+      const bx = cx + b.r * scale, by = cy - b.im * scale;
+
+      document.getElementById('complexPlaneSvg').innerHTML = `
+        <svg width="280" height="240" viewBox="0 0 280 240">
+          <line x1="10" y1="${cy}" x2="270" y2="${cy}" stroke="#475569" stroke-width="1.2"/>
+          <line x1="${cx}" y1="10" x2="${cx}" y2="230" stroke="#475569" stroke-width="1.2"/>
+          <text x="252" y="${cy - 6}" fill="#94a3b8" font-size="11" font-family="monospace">Real</text>
+          <text x="${cx + 6}" y="20" fill="#94a3b8" font-size="11" font-family="monospace">Imag</text>
+          <line x1="${cx}" y1="${cy}" x2="${ax}" y2="${ay}" stroke="#38bdf8" stroke-width="2.5"/>
+          <circle cx="${ax}" cy="${ay}" r="4.5" fill="#38bdf8"/>
+          <text x="${ax + 6}" y="${ay - 4}" fill="#38bdf8" font-size="11" font-family="monospace">a(${a.r.toFixed(1)},${a.im.toFixed(1)})</text>
+          <line x1="${cx}" y1="${cy}" x2="${bx}" y2="${by}" stroke="#10b981" stroke-width="2.5" stroke-dasharray="4,3"/>
+          <circle cx="${bx}" cy="${by}" r="4.5" fill="#10b981"/>
+          <text x="${bx + 6}" y="${by + 12}" fill="#10b981" font-size="11" font-family="monospace">b(${b.r.toFixed(1)},${b.im.toFixed(1)})</text>
+        </svg>
+      `;
+    }
+    function runComplexOp(op) {
+      const a = getComplex(document.getElementById('cTypeA').value, parseFloat(document.getElementById('cA1').value) || 0, parseFloat(document.getElementById('cA2').value) || 0);
+      const b = getComplex(document.getElementById('cTypeB').value, parseFloat(document.getElementById('cB1').value) || 0, parseFloat(document.getElementById('cB2').value) || 0);
+      const out = document.getElementById('complexConsole');
+      if (op === 'add') {
+        out.textContent = `> a.add(b);\nKết quả: ${(a.r + b.r).toFixed(4)} + ${(a.im + b.im).toFixed(4)}i`;
+      } else if (op === 'minus') {
+        out.textContent = `> a.minus(b);\nKết quả: ${(a.r - b.r).toFixed(4)} + ${(a.im - b.im).toFixed(4)}i`;
+      } else if (op === 'times') {
+        const rr = a.r * b.r - a.im * b.im;
+        const ii = a.r * b.im + a.im * b.r;
+        out.textContent = `> a.times(b); // ĐÚNG (dùng double tempReal)\nKết quả: ${rr.toFixed(4)} + ${ii.toFixed(4)}i`;
+      } else if (op === 'timesBug') {
+        const newR = a.r * b.r - a.im * b.im;
+        const wrongI = newR * b.im + a.im * b.r;
+        const trueI = a.r * b.im + a.im * b.r;
+        out.textContent = `> ❌ LỖI QUÊN tempReal trong times():\nDòng 1 ghi đè real = ${newR.toFixed(2)}\nDòng 2 tính nhầm imag = ${wrongI.toFixed(2)} (Đúng phải là ${trueI.toFixed(2)}!)`;
+      } else {
+        const EPS = 0.001;
+        const eqStrict = (a.r === b.r && a.im === b.im);
+        const eqEps = (Math.abs(a.r - b.r) < EPS && Math.abs(a.im - b.im) < EPS);
+        out.textContent = `a = (${a.r.toFixed(6)}, ${a.im.toFixed(6)})\nb = (${b.r.toFixed(6)}, ${b.im.toFixed(6)})\n\nSo sánh trực tiếp == : ${eqStrict}\nSo sánh EPSILON (0.001): ${eqEps}`;
+      }
+    }
+
+    // --- LAB 3: Interface Compiler Checker ---
+    const LAB3_CASES = [
+      { label: '1. Gán lại MAX = 200', code: 'interface Config { int MAX = 100; }\nclass App implements Config {\n    public void reset() { MAX = 200; }\n}', out: '❌ COMPILATION ERROR!\ncannot assign a value to final variable MAX\n(Mọi biến trong interface mặc định là public static final).' },
+      { label: '2. Warrior (2 lỗi)', code: 'interface Character { void attack(); void defend(); }\nclass Warrior implements Character {\n    void attack() { System.out.println("Attack"); }\n}', out: '❌ 2 LỖI BIÊN DỊCH CÙNG LÚC:\n1. Warrior is not abstract and does not override defend()\n2. attack() cannot implement attack(): attempting to assign weaker access privileges (thiếu public!).' },
+      { label: '3. new Complex()', code: 'Complex c = new Complex();', out: '❌ COMPILATION ERROR!\nComplex is abstract; cannot be instantiated.\nKhông thể dùng toán tử new trực tiếp với Interface.' },
+      { label: '4. abstract class Partial', code: 'abstract class PartialComplex implements Complex {\n    public double realpart() { return 0; }\n    // Chỉ cài 1/7 phương thức\n}', out: '✅ COMPILE OK!\nAbstract class implements interface được phép chỉ cài đặt một phần; lớp con cụ thể sẽ cài nốt phần còn lại.' },
+      { label: '5. implements A, B', code: 'interface A { void show(); }\ninterface B { void show(); }\nclass C implements A, B {\n    public void show() { System.out.println("C"); }\n}', out: '✅ COMPILE OK!\nKhông bị Diamond Problem vì cả A và B chỉ đưa ra đặc tả, C chỉ cần cung cấp 1 bản cài đặt duy nhất.' },
+      { label: '6. instanceof Complex', code: 'Complex a = new ComplexCart(10.0, 12.0);\nif (a instanceof Complex) {\n    Complex temp = (Complex) a;\n}', out: '✅ COMPILE OK & trả về TRUE!\nInterface được phép dùng làm kiểu biến tham chiếu, dùng với instanceof và ép kiểu.' }
+    ];
+    function initLab3() {
+      document.getElementById('lab3Btns').innerHTML = LAB3_CASES.map((c, i) =>
+        `<button class="btn btn-sm" onclick="selectLab3(${i})">${c.label}</button>`
+      ).join('');
+      selectLab3(0);
+    }
+    function selectLab3(i) {
+      document.getElementById('lab3Code').textContent = LAB3_CASES[i].code;
+      document.getElementById('lab3Out').textContent = LAB3_CASES[i].out;
+    }
+
+    // --- LAB 4: Fraction ADT & Loose Coupling ---
+    let useFracArr = false;
+    function gcd(a, b) {
+      a = Math.abs(a); b = Math.abs(b);
+      while (b > 0) { let r = a % b; a = b; b = r; }
+      return a || 1;
+    }
+    function simp(n, d) {
+      if (d === 0) return 'Lỗi (mẫu = 0)';
+      if (d < 0) { n = -n; d = -d; }
+      const g = gcd(n, d);
+      return `${n / g}/${d / g}`;
+    }
+    function toggleFractionImpl() {
+      useFracArr = !useFracArr;
+      document.getElementById('fracToggleBtn').textContent = useFracArr
+        ? '🔄 Đổi về new Fraction(a, b)'
+        : '🔄 Đổi sang new FractionArr(a, b)';
+      updateFractionLab();
+    }
+    function updateFractionLab() {
+      const n1 = parseInt(document.getElementById('f1n').value, 10) || 0;
+      const d1 = parseInt(document.getElementById('f1d').value, 10) || 1;
+      const n2 = parseInt(document.getElementById('f2n').value, 10) || 0;
+      const d2 = parseInt(document.getElementById('f2d').value, 10) || 1;
+      const cls = useFracArr ? 'FractionArr' : 'Fraction';
+
+      document.getElementById('fracCodeView').textContent =
+`// Chỉ đổi duy nhất tên lớp lúc khởi tạo:
+FractionI f1 = new ${cls}(${n1}, ${d1});
+FractionI f2 = new ${cls}(${n2}, ${d2});
+
+// === 0 DÒNG CODE PHÍA DƯỚI CẦN SỬA! ===
+FractionI sum  = f1.add(f2);
+FractionI diff = f1.minus(f2);
+FractionI prod = f1.times(f2);
+boolean eq     = f1.equals(f2);`;
+
+      const sumS = simp(n1 * d2 + n2 * d1, d1 * d2);
+      const diffS = simp(n1 * d2 - n2 * d1, d1 * d2);
+      const prodS = simp(n1 * n2, d1 * d2);
+      const eq = (n1 * d2 === n2 * d1);
+
+      document.getElementById('fracOutView').textContent =
+`// Đang dùng: ${cls} (${useFracArr ? 'private int[] members' : 'private int numer, denom'})
+f1.simplify() = ${simp(n1, d1)}  (gcd = ${gcd(n1, d1)})
+f2.simplify() = ${simp(n2, d2)}  (gcd = ${gcd(n2, d2)})
+f1.add(f2)    = ${sumS}
+f1.minus(f2)  = ${diffS}
+f1.times(f2)  = ${prodS}
+f1.equals(f2) = ${eq}`;
+    }
+
+    // --- LAB 5: Abstract Class vs Interface ---
+    const SCENARIOS = [
+      { label: 'Chia sẻ thuộc tính protected & Constructor chung', pick: 'Abstract Class', why: 'Interface không có Constructor và không có instance fields (chỉ có hằng số public static final). Khi các lớp có quan hệ is-a chặt chẽ (VD: KhachHang -> KhachHangVIP), hãy dùng Abstract Class.' },
+      { label: 'Quy định hành vi Comparable cho các lớp khác huyết thống', pick: 'Interface', why: 'Shape, Student, Employee không cùng huyết thống kế thừa nhưng đều cần khả năng so sánh compareTo(). Dùng Interface là chuẩn OOP.' },
+      { label: 'Cần đa kế thừa hành vi (VD: vừa BayDuoc vừa BoiDuoc)', pick: 'Interface', why: 'Java chỉ cho phép extends tối đa 1 class, nhưng cho phép implements nhiều interface cùng lúc (implements BayDuoc, BoiDuoc).' },
+      { label: 'Chỉ định nghĩa các hằng số public static final & đặc tả ADT', pick: 'Interface', why: 'Java Interface là công cụ chính thức để định nghĩa ADT (100% trừu tượng) và chứa các hằng số public static final.' }
+    ];
+    function initLab5() {
+      document.getElementById('scenBtns').innerHTML = SCENARIOS.map((s, i) =>
+        `<button class="btn btn-sm" onclick="selectScenario(${i})">${s.label}</button>`
+      ).join('');
+      selectScenario(0);
+    }
+    function selectScenario(i) {
+      const s = SCENARIOS[i];
+      const isIface = s.pick === 'Interface';
+      document.getElementById('scenResult').innerHTML =
+        `<span class="tag ${isIface ? 'tag-cyan' : 'tag-indigo'}">👉 Khuyên dùng: ${s.pick}</span><div style="margin-top:8px; color:var(--text-secondary);">${s.why}</div>`;
+    }
+
+    // --- LAB 6: Pre/Post & toString() ---
+    function updatePrePostLab() {
+      const x = parseFloat(document.getElementById('sqrtX').value);
+      const out = document.getElementById('prePostOut');
+      if (isNaN(x)) return;
+      if (x < 0) {
+        out.textContent = `// Pre-cond: x >= 0 (Caller phải đảm bảo!)\nsquareRoot(${x});\n\n❌ VI PHẠM PRE-CONDITION!\nx = ${x} < 0 → Kết quả NaN (Lỗi thuộc về người gọi hàm!).`;
+      } else {
+        out.textContent = `// Pre-cond: x >= 0 (✅ Thỏa mãn)\nsquareRoot(${x});\n\n✅ ĐẢM BẢO POST-CONDITION:\nTrả về căn bậc hai = ${Math.sqrt(x).toFixed(4)}`;
+      }
+    }
+    function runToStrCheck(ok) {
+      document.getElementById('toStrOut').textContent = ok
+        ? `public String toString() {\n    if (imag == 0) return (real + "");\n}\n\n✅ COMPILE OK!\nPhép nối "" tự động chuyển double sang String.`
+        : `public String toString() {\n    if (imag == 0) return (real);\n}\n\n❌ COMPILATION ERROR!\nincompatible types: double cannot be converted to String`;
+    }
+
+    /* ==========================================================================
+       6. TAB 3: 3D FLASHCARDS (24)
+       ========================================================================== */
+    let fcDeck = [...FLASHCARDS], fcIdx = 0;
+    function filterFlashcards() {
+      const val = document.getElementById('fcFilter').value;
+      if (val === 'all') fcDeck = [...FLASHCARDS];
+      else if (val === 'review') fcDeck = FLASHCARDS.filter(c => !appState.fcKnown.includes(c.id));
+      else fcDeck = FLASHCARDS.filter(c => c.cat === val);
+      fcIdx = 0; renderFlashcard();
+    }
+    function shuffleFlashcards() {
+      for (let i = fcDeck.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [fcDeck[i], fcDeck[j]] = [fcDeck[j], fcDeck[i]];
+      }
+      fcIdx = 0; renderFlashcard();
+    }
+    function renderFlashcard() {
+      document.getElementById('fcStage').classList.remove('flipped');
+      if (!fcDeck.length) {
+        document.getElementById('fcCounter').textContent = '0 / 0';
+        document.getElementById('fcQuestion').textContent = '🎉 Tuyệt vời! Bạn đã thuộc hết thẻ trong mục này.';
+        document.getElementById('fcAnswer').textContent = 'Chọn "Tất cả chủ đề" để ôn tập lại.';
+        return;
+      }
+      const c = fcDeck[fcIdx];
+      const known = appState.fcKnown.includes(c.id);
+      document.getElementById('fcCounter').textContent = `Thẻ ${fcIdx + 1} / ${fcDeck.length}`;
+      document.getElementById('fcCategory').textContent = c.cat;
+      const st = document.getElementById('fcStatusTag');
+      st.textContent = known ? '✓ Đã thuộc' : 'Chưa thuộc';
+      st.className = `tag ${known ? 'tag-emerald' : 'tag-indigo'}`;
+      document.getElementById('fcQuestion').textContent = c.q;
+      document.getElementById('fcAnswer').innerHTML = c.a.replace(/\n/g, '<br>');
+    }
+    function flipCard() { document.getElementById('fcStage').classList.toggle('flipped'); }
+    function nextCard() { if (fcDeck.length) { fcIdx = (fcIdx + 1) % fcDeck.length; renderFlashcard(); } }
+    function prevCard() { if (fcDeck.length) { fcIdx = (fcIdx - 1 + fcDeck.length) % fcDeck.length; renderFlashcard(); } }
+    function markCard(isKnown) {
+      if (!fcDeck.length) return;
+      const id = fcDeck[fcIdx].id;
+      const idx = appState.fcKnown.indexOf(id);
+      if (isKnown && idx === -1) appState.fcKnown.push(id);
+      if (!isKnown && idx !== -1) appState.fcKnown.splice(idx, 1);
+      saveState(); nextCard();
+    }
+
+    /* ==========================================================================
+       7. TAB 4: 30-QUESTION QUIZ
+       ========================================================================== */
+    let quizOrder = [...QUIZ_DATA], quizIdx = 0;
+    function renderQuiz() {
+      const q = quizOrder[quizIdx];
+      const chosen = appState.quizAnswers[q.id];
+      const letters = ['A', 'B', 'C', 'D'];
+
+      document.getElementById('quizNumBadge').textContent = `Câu ${quizIdx + 1} / ${quizOrder.length} (Gốc: #${q.id})`;
+      document.getElementById('quizQuestionText').textContent = q.q;
+
+      let correctCount = 0, answeredCount = 0;
+      QUIZ_DATA.forEach(item => {
+        if (appState.quizAnswers[item.id] !== undefined) {
+          answeredCount++;
+          if (appState.quizAnswers[item.id] === item.ans) correctCount++;
+        }
+      });
+      document.getElementById('quizScoreLive').textContent = `Đúng: ${correctCount} / ${answeredCount}`;
+
+      document.getElementById('quizOptions').innerHTML = q.opts.map((opt, idx) => {
+        let cls = '';
+        if (chosen !== undefined) {
+          if (idx === q.ans) cls = 'correct';
+          else if (idx === chosen) cls = 'wrong';
+        }
+        return `
+          <button class="quiz-opt ${cls}" onclick="answerQuiz(${idx})" ${chosen !== undefined ? 'disabled' : ''}>
+            <span class="opt-letter">${letters[idx]}</span>
+            <span>${opt}</span>
+          </button>
+        `;
+      }).join('');
+
+      const expBox = document.getElementById('quizExplain');
+      if (chosen !== undefined) {
+        expBox.innerHTML = `<strong>${chosen === q.ans ? '✓ Chính xác!' : '✗ Chưa chính xác.'}</strong> ${q.exp}`;
+        expBox.classList.add('show');
+      } else {
+        expBox.classList.remove('show');
+      }
+
+      document.getElementById('quizGrid').innerHTML = quizOrder.map((item, idx) => {
+        const ans = appState.quizAnswers[item.id];
+        let st = '';
+        if (ans !== undefined) st = ans === item.ans ? 'is-correct' : 'is-wrong';
+        return `<button class="q-dot ${idx === quizIdx ? 'current' : ''} ${st}" onclick="jumpQuiz(${idx})">${item.id}</button>`;
+      }).join('');
+
+      document.getElementById('quizSummaryBox').innerHTML =
+        `Tiến độ: <strong>${answeredCount}/30</strong> câu • Điểm dự kiến: <strong style="color:var(--cyan);">${((correctCount / 30) * 10).toFixed(2)} / 10</strong>`;
+    }
+    function answerQuiz(optIdx) {
+      const q = quizOrder[quizIdx];
+      if (appState.quizAnswers[q.id] !== undefined) return;
+      appState.quizAnswers[q.id] = optIdx;
+      saveState(); renderQuiz();
+    }
+    function nextQuiz() { quizIdx = (quizIdx + 1) % quizOrder.length; renderQuiz(); }
+    function prevQuiz() { quizIdx = (quizIdx - 1 + quizOrder.length) % quizOrder.length; renderQuiz(); }
+    function jumpQuiz(idx) { quizIdx = idx; renderQuiz(); }
+
+    function shuffleQuizQuestions() {
+      for (let i = quizOrder.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [quizOrder[i], quizOrder[j]] = [quizOrder[j], quizOrder[i]];
+      }
+      quizIdx = 0; renderQuiz();
+    }
+    function retryWrongQuestions() {
+      const wrongs = QUIZ_DATA.filter(q => appState.quizAnswers[q.id] !== undefined && appState.quizAnswers[q.id] !== q.ans);
+      if (!wrongs.length) return;
+      wrongs.forEach(q => delete appState.quizAnswers[q.id]);
+      quizOrder = wrongs; quizIdx = 0; saveState(); renderQuiz();
+    }
+    function resetQuiz() {
+      appState.quizAnswers = {}; quizOrder = [...QUIZ_DATA]; quizIdx = 0; saveState(); renderQuiz();
+    }
+
+    /* ==========================================================================
+       8. TAB 5: 10 TRAPS & Q&A
+       ========================================================================== */
+    function renderTraps() {
+      document.getElementById('trapsContainer').innerHTML = EXAM_TRAPS.map(t => `
+        <div class="trap-card">
+          <h4><span>${t.title}</span><span class="tag tag-rose">${t.tag}</span></h4>
+          <p>${t.desc}</p>
+          <div class="vs-grid">
+            <div class="vs-col vs-bad"><strong>❌ SAI:</strong><br>${t.bad}</div>
+            <div class="vs-col vs-good"><strong>✅ ĐÚNG:</strong><br>${t.good}</div>
+          </div>
+        </div>
+      `).join('');
+    }
+    function toggleQA(id) { document.getElementById(id).classList.toggle('show'); }
+
+    /* ==========================================================================
+       9. KEYBOARD SHORTCUTS & INIT
+       ========================================================================== */
+    document.addEventListener('keydown', (e) => {
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+      if (activeTab === 'flashcards') {
+        if (e.code === 'Space') { e.preventDefault(); flipCard(); }
+        else if (e.code === 'ArrowRight') nextCard();
+        else if (e.code === 'ArrowLeft') prevCard();
+      } else if (activeTab === 'quiz') {
+        if (e.key === '1') answerQuiz(0);
+        else if (e.key === '2') answerQuiz(1);
+        else if (e.key === '3') answerQuiz(2);
+        else if (e.key === '4') answerQuiz(3);
+        else if (e.key === 'Enter') nextQuiz();
+      }
+    });
+
+    window.onload = function () {
+      loadState();
+      renderOverview();
+      updateGlobalProgress();
+
+      renderWallLab();
+      updateComplexLab();
+      runComplexOp('equals');
+      initLab3();
+      updateFractionLab();
+      initLab5();
+      updatePrePostLab();
+      runToStrCheck(false);
+
+      renderFlashcard();
+      renderQuiz();
+      renderTraps();
+    };
+  </script>
+</body>
+</html>
